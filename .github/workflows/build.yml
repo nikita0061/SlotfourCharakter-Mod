@@ -1,0 +1,28 @@
+name: SlotFour Legacy
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet run --project tests -c Release
+      - name: Fetch Nightly.219 and build
+        run: |
+          curl -fsSL https://github.com/scripthookvdotnet/scripthookvdotnet-nightly/releases/download/v3.7.0-nightly.219/ScriptHookVDotNet-v3.7.0-nightly.219.zip -o sdk.zip
+          echo 'f15c8455e3a903d5213314ad334801374a5d56c5fd37df0c6362a96dab87551d  sdk.zip' | sha256sum -c
+          unzip -q sdk.zip -d "$RUNNER_TEMP/sdk"
+          dotnet build src/SlotFour.csproj -c Release -p:GameReferences="$RUNNER_TEMP/sdk"
+          mkdir -p package/scripts
+          cp src/bin/Release/net48/SlotFour.dll src/SlotFour.ini package/scripts/
+          cp README.md package/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SlotFour-Legacy
+          path: package/
