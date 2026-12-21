@@ -26,3 +26,29 @@ jobs:
         with:
           name: SlotFour-Legacy
           path: package/
+  publish-preview:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v0.2.0-preview'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SlotFour-Legacy
+          path: package
+      - name: Publish tested preview package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: package
+        run: |
+          zip -qr SlotFour-0.2.0-preview.zip scripts README.md
+          unzip -t SlotFour-0.2.0-preview.zip
+          gh release create "$GITHUB_REF_NAME" SlotFour-0.2.0-preview.zip \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "SlotFour 0.2.0 Preview · Legacy 1.0.3889.0" \
+            --notes 'Experimenteller Offline-Test für ScriptHookVDotNet 3.7.0-nightly.219. Eigene XML pro bestätigter SGTA5-Revision, Gesichtseditor und experimentelle Umleitung des unteren Radfelds.
+
+          **Noch nicht in GTA getestet.** Testspielstand sichern, Autospeichern abschalten und die alte SlotVier.asi entfernen. Die Steuerungsübergabe garantiert keinen Erhalt der ursprünglichen Spielfigur. Zuerst Strg+J zur Bindung, dann Strg+K für den sofortigen Hin- und Rückwechsel. Bei einem Online-Dialog abbrechen.
+
+          [Installation und Testablauf](https://github.com/nikita0061/SlotfourCharakter-Mod/blob/v0.2.0-preview/README.md)'
