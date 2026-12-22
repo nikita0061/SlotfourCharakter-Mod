@@ -103,6 +103,7 @@ namespace SlotFour
             TextAt(cx+.112f/aspect,cy-.016f,"Abbruch",.28f,4);
             TextAt(cx,cy-.023f,"IV",.45f,4);
             TextAt(cx,cy+r+.009f,displayName,.39f,4);
+            if (!recovery.Pending) TextAt(cx,cy+r+.052f,"Y / Strg+O   Einstellungen",.26f);
         }
 
         void Slice(float x,float y,float w,float h,Selection part)

@@ -45,7 +45,7 @@ namespace SlotFour
         }
     }
 
-    internal enum Selection { None, Return, Edit, Unmask }
+    internal enum Selection { None, Return, Edit, Unmask, Settings }
 
     // Independent of the native story selector, which may be absent on a custom ped.
     internal sealed class CustomWheel

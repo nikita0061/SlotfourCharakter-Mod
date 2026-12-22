@@ -226,6 +226,55 @@ try
     Check(WorldRules.Reuse(true,true,true,15) && WorldRules.Reuse(true,true,true,175));
     Check(!WorldRules.Reuse(true,true,true,176) && !WorldRules.Reuse(true,true,true,float.NaN));
     Check(!WorldRules.Reuse(false,true,true,5) && !WorldRules.Reuse(true,false,true,5) && !WorldRules.Reuse(true,true,false,5));
+    int requests=0;
+    var contact=new PhoneContact(typeof(iFruitAddon2.CustomiFruit).Assembly,()=>requests++);
+    var handset=iFruitAddon2.CustomiFruit.Current;
+    var entry=handset.Contacts.Single();
+    Check(entry.Name=="SlotFour" && entry.Active);
+    contact.Tick();
+    Check(handset.Updates==1);
+    entry.Dial();
+    Check(requests==1 && handset.CloseAfter==750);
+    contact.Dispose();
+    entry.Dial();
+    Check(requests==1 && handset.Contacts.Count==0);
+
+    Check(Studio.CleanName("  José Müller  ")=="José Müller");
+    Check(Studio.CleanName("~\r\n=")=="");
+    Check(Studio.CleanName("12345678901234567")=="1234567890123456");
+    Check(Studio.Morph.Take(5).SequenceEqual(new[]{0,11,13,17,19}));
+    Check(Studio.Morph.OrderBy(n=>n).SequenceEqual(Enumerable.Range(0,20)));
+    Check(Studio.Titles.Length==25 && Studio.Start.Last()==25);
+    for(int page=0;page<3;page++)
+    {
+        int start=Studio.Start[page],end=Studio.Start[page+1]-1;
+        Check(Studio.Page(start)==page && Studio.Page(end)==page);
+        Check(Studio.Step(start,-1)==end && Studio.Step(end,1)==start);
+    }
+    var subject=new Avatar();
+    for (int i=0;i<25;i++)
+    {
+        int initial=Studio.Value(subject,i);
+        Studio.Change(subject,i,1,39);
+        Check(Studio.Value(subject,i)==initial+1);
+        Studio.Change(subject,i,-1,39);
+    }
+    Studio.Change(subject,4,-1,39);
+    Check(subject.Face[4]==39);
+    var testStore=new Profiles(Path.Combine(root,"Studio"));
+    var saveId=new Revision(p);
+    testStore.Write(saveId,subject,true);
+    var older=System.Xml.Linq.XElement.Load(testStore.Location(saveId));
+    older.Element("Extra").Remove();
+    older.Save(testStore.Location(saveId));
+    Check(testStore.Read(saveId).Extra.All(v=>v==0));
+    subject.Extra[14]=-8;
+    testStore.Write(saveId,subject,false);
+    Check(testStore.Read(saveId).Extra[14]==-8 && testStore.Read(saveId).Face[4]==39);
+    subject.Extra[0]=11;
+    Reject(()=>testStore.Write(saveId,subject,false));
+    subject.Extra=new int[2];
+    Reject(()=>testStore.Write(saveId,subject,false));
     Console.WriteLine(checks+" checks passed");
 }
 finally { Directory.Delete(root,true); }

@@ -92,6 +92,7 @@ namespace SlotFour
         public int[] Face = {0,21,5,5,0,0,0,0,0,0};
         public static readonly int[] Min = {0,21,0,0,0,-10,-10,-10,-10,-10};
         public static readonly int[] Max = {20,41,10,10,1023,10,10,10,10,10};
+        public int[] Extra = new int[15];
         public int Health = 200, Armor;
         public int[] Clothes = Enumerable.Repeat(-1,24).ToArray();
         public int[] Props = Enumerable.Repeat(-1,16).ToArray();
@@ -99,6 +100,7 @@ namespace SlotFour
         public void Check()
         {
             if (Face.Length != 10 || Face.Where((v,i)=>v<Min[i] || v>Max[i]).Any() ||
+                Extra.Length!=15 || Extra.Any(v=>v < -10 || v>10) ||
                 Health < 1 || Health > 10000 || Armor < 0 || Armor > 1000 ||
                 Clothes.Length != 24 || Props.Length != 16 ||
                 Clothes.Concat(Props).Any(v => v < -1 || v > 65535))
@@ -155,6 +157,7 @@ namespace SlotFour
                 (string)xml.Attribute("revision")!=r.Key) throw new InvalidDataException("Falsches Profil");
             var a = new Avatar { Face=Numbers(xml,"Face"), Health=(int)xml.Element("Health"),
                 Armor=(int)xml.Element("Armor"), Clothes=Numbers(xml,"Clothes"), Props=Numbers(xml,"Props") };
+            if (xml.Element("Extra")!=null) a.Extra=Numbers(xml,"Extra");
             a.Check();
             return a;
         }
@@ -163,7 +166,8 @@ namespace SlotFour
         {
             a.Check();
             var xml = new XElement("SlotFour",new XAttribute("schema",1),new XAttribute("revision",r.Key),
-                new XElement("Face",string.Join(",",a.Face)),new XElement("Health",a.Health),
+                new XElement("Face",string.Join(",",a.Face)),new XElement("Extra",string.Join(",",a.Extra)),
+                new XElement("Health",a.Health),
                 new XElement("Armor",a.Armor),new XElement("Clothes",string.Join(",",a.Clothes)),
                 new XElement("Props",string.Join(",",a.Props)));
             string path=Location(r);

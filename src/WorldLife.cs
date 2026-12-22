@@ -128,7 +128,7 @@ namespace SlotFour
                 RefreshPortrait();
             }
             log.Change("mask",$"actor={p} drawable={drawable} texture={color}");
-            if (!recovery.Pending) return;
+            if (!recovery.Pending || !autoUnmask) return;
             if (maskCheckPed!=p)
             {
                 maskCheckPed=p;

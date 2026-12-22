@@ -1,20 +1,21 @@
-# SlotFour · 0.5.0 Preview
+# SlotFour · 0.6.0 Preview
 
 Experimenteller vierter Charakter im Story-Modus von GTA V Legacy 1.0.3889.0 für Windows x64. Der Code erstellt einen separaten männlichen Freemode-Ped und übergibt die Steuerung mit CHANGE_PLAYER_PED. Beim Rückwechsel sucht er die ursprüngliche Figur über Handle und Modell. Der interne Story-Index bleibt der von GTA. Die Engine kann die ursprüngliche Figur entfernen oder weiter auf deren Daten zugreifen.
 
 **Die Preview ist noch nicht im Spiel getestet.** Nur mit gesicherten Testspielständen offline ausprobieren. Vorab Autospeichern abschalten. Während SlotFour aktiv ist in der Nähe bleiben, keine Mission starten, den Spielstand nicht laden oder in GTA speichern. Keine Skripte neu laden. Falls die Story-Figur fehlt oder der Wechsel hängen bleibt, ohne Speichern beenden und den Testspielstand ohne die Mod laden.
 
-## Update von 0.3.x oder 0.4.0
+## Update von 0.3.x bis 0.5.0
 
-Spiel schließen und nur `scripts/SlotFour.dll` ersetzen. INI und Profilordner behalten. Für einen eigenen Namen die folgenden Werte in der INI ergänzen. Ohne Eintrag gelten die gezeigten Standardwerte.
+Spiel schließen und nur `scripts/SlotFour.dll` ersetzen. INI und Profilordner behalten. Die bestehenden Profile bleiben lesbar. Neue Gesichtsmerkmale starten bei alten Profilen mit dem neutralen Wert 0. Die optionale Handy-Anbindung benötigt eine kompatible iFruitAddon2.dll im scripts-Ordner, beispielsweise aus der verwendeten Jailbreak-Installation. Keine zweite Kopie installieren.
 
-```ini
-[Display]
-Name=Slot Four
-PauseCard=true
-```
+## Einstellungen im Spiel
 
-Der Name erscheint im eigenen Rad und in einer experimentellen Anzeige im Pausenmenü. Die Anzeige nutzt ein Laufzeitporträt und unterstützt bis zu 16 Zeichen. Je nach Pause, Auflösung und UI-Skalierung kann das Spiel die Anzeige verdecken oder das Skript anhalten. Falls die Anzeige stört, PauseCard=false setzen. Das ändert keine Story-Statistiken oder internen Spielernamen.
+Im freien Spiel zu Fuß **SlotFour** im Handy anrufen oder **Strg+O** drücken. Mit der vierten Figur lässt sich bei geöffnetem eigenem Rad auch **Y** (Standardbelegung zum Einsteigen) verwenden. Der Anruf ist optional. Wenn das Handy beim Freemode-Modell nicht verfügbar ist, kann der Kontakt auch von einer Story-Figur aus angerufen werden.
+
+- Mit Steuerkreuz oder Pfeiltasten wählen. A oder Enter öffnet die Namenseingabe oder ändert die Einstellung. B oder Rücktaste schließt das Menü.
+- Der Anzeigename unterstützt bis zu 16 Zeichen. Er erscheint im Rad und auf der experimentellen Karte im Pausenmenü. Die Karte lässt sich ausblenden, falls das Spiel sie verdeckt oder die Skalierung nicht passt. Der interne Story-Name bleibt unverändert.
+- Pausenanzeige, Rad, automatisches Abnehmen der Maske und Startzoom werden zusammen mit dem Namen in SlotFour.ini gespeichert. Diese Optionen gelten für alle Spielstände. Die Gesichtswerte bleiben in der jeweiligen Spielstand-XML.
+- Wenn das Rad abgeschaltet ist, übernimmt GTA sein originales Rad einschließlich Online-Feld. Dann nur Strg+K für SlotFour verwenden.
 
 ## Installation
 
@@ -31,7 +32,21 @@ Der Name erscheint im eigenen Rad und in einer experimentellen Anzeige im Pausen
 - **Strg+K** wechselt zur vierten Figur. Sofort mit **Strg+K** zurückwechseln. Figur, Kleidung, Gesundheit, Waffen und Geld kontrollieren. Für alle drei Story-Figuren wiederholen. Schlägt die Rückkehr fehl, Test abbrechen.
 - **Story-Figur → SlotFour** Die Taste für das Charakterrad halten (Standard am Controller Steuerkreuz unten), rechten Stick nach unten bewegen, dann die Taste loslassen. Falls der Online-Dialog erscheint, abbrechen und `Wheel=false` setzen. Das schaltet beide Radfunktionen der Mod ab. Strg+K und Strg+L bleiben verfügbar.
 - **SlotFour → Story-Figur** Die gleiche Taste halten. Bei der vierten Figur erscheint ein eigenes Menü. Rechten Stick nach unten bewegen und die Taste loslassen. Rechts bricht ab, links nimmt die Maske ab. Die Porträts der beiden Figuren stammen aus dem laufenden Spiel. Solange sie laden, zeigt das Rad Kürzel. Erst zurück zur Ausgangsfigur wechseln und danach das normale Story-Rad benutzen.
-- **Gesicht** Im eigenen Menü den Stick nach oben bewegen und loslassen oder Strg+L drücken. Die Kamera zeigt das Gesicht, sofern die normale Spielkamera aktiv war. Am Steuerkreuz oder mit den Pfeiltasten wechseln oben und unten das Merkmal, links und rechts den Wert. A / Enter speichert. B / Rücktaste oder Strg+L schließt den Editor. Änderungen bleiben am Ped und werden beim normalen Rückwechsel mitgespeichert. Bei „Nur Vorschau“ erst die Zuordnung mit Strg+J prüfen. Die zehn Merkmale umfassen Eltern, Mischwerte, Frisur und fünf Gesichtsformen.
+- **Gesicht** Im eigenen Menü den Stick nach oben bewegen und loslassen oder Strg+L drücken. Alternativ die letzte Zeile der Einstellungen bei aktiver vierter Figur wählen.
+
+## Gesichtseditor
+
+Drei Seiten zeigen insgesamt 25 Werte. Profil enthält Eltern, Mischwerte, Frisur und die bisherigen fünf Gesichtsregler. Nase & Brauen und Konturen enthalten 15 weitere Regler. Die Kamera übernimmt nur bei aktiver normaler Spielkamera.
+
+| Funktion | Controller | Tastatur |
+|---|---|---|
+| Seite | LB / RB | Bild hoch / runter |
+| Merkmal oder Wert | Steuerkreuz hoch/runter oder links/rechts | Pfeiltasten |
+| Drehen und zoomen | Rechter Stick | Q/E und R/F |
+| Speichern | A | Enter |
+| Schließen | B | Rücktaste oder Strg+L |
+
+Schließen lässt Änderungen am Ped bestehen. Der reguläre Rückwechsel speichert sie ebenfalls. Bei „Nur Vorschau“ erst die Zuordnung mit Strg+J prüfen. Zum Test eine Änderung auf jeder Seite speichern und nach dem Wiedereinstieg kontrollieren.
 
 ## Figuren in der Welt
 
@@ -39,7 +54,7 @@ Nach einem Wechsel geht die zurückgelassene Figur im Umkreis von etwa 45 Metern
 
 ## Masken
 
-**Strg+M** oder im eigenen Rad **links** setzt die Maskenkomponente auf den leeren Freemode-Wert zurück. Die Inventargegenstände bleiben erhalten. SlotFour ignoriert Masken aus älteren XML-Outfits und speichert sie künftig nicht als Grundkleidung. Nach erkanntem Respawn wird eine sichtbare Maske einmal nach einer Sekunde abgenommen. Andere Mods können sie anschließend wieder anlegen. Das Protokoll erfasst Modell- und Texturindex sowie die Rückmeldung nach dem Abnehmen.
+**Strg+M** oder im eigenen Rad **links** setzt die Maskenkomponente auf den leeren Freemode-Wert zurück. Nur die vierte Figur ist betroffen. SlotFour schreibt keine Inventardaten. GTA5Looting führt ausgerüstete Masken weiterhin in der Sammlung. Es gibt keine zusätzliche Rückbuchung beim Abnehmen. SlotFour ignoriert Masken aus älteren XML-Outfits und speichert sie künftig nicht als Grundkleidung. Standardmäßig wird nach erkanntem Respawn eine sichtbare Maske einmal nach einer Sekunde abgenommen. Diese Option lässt sich über die Einstellungen deaktivieren. Andere Mods können sie anschließend wieder anlegen. Das Protokoll erfasst Modell- und Texturindex sowie die Rückmeldung nach dem Abnehmen.
 
 ## Tod und Rückkehr
 

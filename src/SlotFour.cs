@@ -12,14 +12,13 @@ namespace SlotFour
     public sealed partial class SlotFourScript : Script
     {
         const int Freemode = 0x705E61F2;
-        readonly string[] labels = {"Vater","Mutter","Gesichtsmix","Hauttonmix","Frisur","Nasenbreite","Augen","Kiefer","Kinn","Hals"};
-        readonly int[] morph = {0,11,13,17,19};
         readonly Profiles store;
         readonly string directory;
         readonly SessionLog log;
         readonly Respawn recovery=new Respawn();
         readonly CustomWheel custom=new CustomWheel();
-        readonly bool useWheel, compatible;
+        readonly bool compatible;
+        bool useWheel, restoreClothes;
         Wheel wheel = new Wheel();
         readonly LootingStatus looting;
         int nextPoll, nextHeartbeat, blendStarted;
@@ -43,22 +42,24 @@ namespace SlotFour
                     "StorySaveStatus.xml"),LootingStatus.Session(),store);
             directory=Settings.GetValue("Save","Directory","");
             useWheel=Settings.GetValue("Input","Wheel",true);
-            displayName=Settings.GetValue("Display","Name","Slot Four").Replace("~","").Trim();
+            displayName=Studio.CleanName(Settings.GetValue("Display","Name","Slot Four"));
+            autoUnmask=Settings.GetValue("Gameplay","AutoUnmask",true);
+            preferredZoom=Math.Max(0,Math.Min(2,Settings.GetValue("Display","Zoom",0)));
             if (displayName.Length==0) displayName="Slot Four";
-            if (displayName.Length>16) displayName=displayName.Substring(0,16);
             pauseCard=Settings.GetValue("Display","PauseCard",true);
             var v=System.Diagnostics.FileVersionInfo.GetVersionInfo(Application.ExecutablePath);
             compatible=v.FileMajorPart==1 && v.FileMinorPart==0 && v.FileBuildPart==3889 && v.FilePrivatePart==0;
             log.Write($"game={v.FileVersion} supported={compatible} provider={(looting==null?"manual":"looting")} wheel={useWheel}");
             KeyDown+=(s,k)=> {
-                bool hotkey=k.Control && (k.KeyCode==Keys.J || k.KeyCode==Keys.K || k.KeyCode==Keys.L || k.KeyCode==Keys.M);
-                bool navigation=(edit || choices!=null) && (k.KeyCode==Keys.Enter || k.KeyCode==Keys.Back ||
+                bool hotkey=k.Control && (k.KeyCode==Keys.J || k.KeyCode==Keys.K || k.KeyCode==Keys.L || k.KeyCode==Keys.M || k.KeyCode==Keys.O);
+                bool navigation=(options || edit || choices!=null) && (k.KeyCode==Keys.PageUp || k.KeyCode==Keys.PageDown || k.KeyCode==Keys.Enter || k.KeyCode==Keys.Back ||
                     k.KeyCode==Keys.Up || k.KeyCode==Keys.Down || k.KeyCode==Keys.Left || k.KeyCode==Keys.Right);
                 if (hotkey || navigation) { input=k.KeyCode; shift=k.Shift; }
             };
             Tick+=Frame;
             Aborted+=(s,e)=> {
                 log.Write("script abort");
+                StopPhone();
                 DropParked(true); ReleasePhotos(); EndAid();
                 CloseEditor();
                 if (fourth!=0 && Ready(fourth) && Alive(original,originalModel))
@@ -154,17 +155,6 @@ namespace SlotFour
             return current.Slot+" / "+current.Digest.Substring(0,8)+" automatisch gebunden";
         }
 
-        static void Label(float x,float y,string text,bool selected)
-        {
-            Call(DRAW_RECT,x,y,.164f,.046f,selected?20:14,selected?144:24,selected?126:33,225,false);
-            Call(SET_TEXT_CENTRE,true);
-            Call(SET_TEXT_SCALE,0f,.35f);
-            Call(SET_TEXT_COLOUR,255,255,255,255);
-            Call(BEGIN_TEXT_COMMAND_DISPLAY_TEXT,"STRING");
-            Call(ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME,text);
-            Call(END_TEXT_COMMAND_DISPLAY_TEXT,x,y-.016f,0);
-        }
-
         Selection FallbackWheel()
         {
             Call(DISABLE_CONTROL_ACTION,0,19,true);
@@ -183,6 +173,15 @@ namespace SlotFour
             }
             var result=custom.Update(held,x,y);
             log.Change("custom wheel",held?"held "+custom.Choice:"release "+result);
+            if (held && !recovery.Pending)
+            {
+                Call(DISABLE_CONTROL_ACTION,0,23,true);
+                if (Tap(23))
+                {
+                    custom.Reset();
+                    return Selection.Settings;
+                }
+            }
             if (held) DrawRadial();
             return result;
         }
@@ -191,12 +190,14 @@ namespace SlotFour
         void OpenEditor()
         {
             custom.Reset(); edit=true;
+            yaw=0; fov=ZoomValues[preferredZoom];
+            hairMax=Math.Max(0,Call<int>(GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS,fourth,2)-1);
             log.Write("editor open");
             if (!Call<bool>(IS_GAMEPLAY_CAM_RENDERING)) return;
             Vector3 head=Call<Vector3>(GET_WORLD_POSITION_OF_ENTITY_BONE,fourth,Call<int>(GET_PED_BONE_INDEX,fourth,31086));
             Vector3 front=Call<Vector3>(GET_ENTITY_FORWARD_VECTOR,fourth);
             var pos=head+front*.95f;
-            camera=Call<int>(CREATE_CAM_WITH_PARAMS,"DEFAULT_SCRIPTED_CAMERA",pos.X,pos.Y,head.Z+.03f,0f,0f,0f,32f,true,2);
+            camera=Call<int>(CREATE_CAM_WITH_PARAMS,"DEFAULT_SCRIPTED_CAMERA",pos.X,pos.Y,head.Z+.03f,0f,0f,0f,fov,true,2);
             if (!Call<bool>(DOES_CAM_EXIST,camera)) { camera=0; return; }
             Call(POINT_CAM_AT_COORD,camera,head.X,head.Y,head.Z);
             Call(RENDER_SCRIPT_CAMS,true,false,0,true,false,0);
@@ -219,6 +220,7 @@ namespace SlotFour
         static bool Tap(int action)=>Call<bool>(IS_DISABLED_CONTROL_JUST_PRESSED,0,action);
         void StopInput()
         {
+            options=false; callDue=null;
             if (custom.Held || pendingSwitch || wheel.Selected) log.Write("wheel interrupted");
             choices=null; pendingSwitch=false; wheel=new Wheel(); custom.Reset();
             CloseEditor();
@@ -328,6 +330,9 @@ namespace SlotFour
 
                 if (parked!=0 && (!Alive(parked,Freemode) || parked==p || (Position(p)-Position(parked)).Length()>175f))
                     DropParked(true);
+                if (!recovery.Pending && !edit && choices==null) UpdatePhone(p);
+                if (key==Keys.O) { ToggleOptions(p); return; }
+                if (options && key==Keys.K) options=false;
                 bool change=false;
                 if (fourth!=0)
                 {
@@ -339,9 +344,10 @@ namespace SlotFour
                     if (!anchor && aid.Active && !aid.Exhausted) Tell("Rettung der Story-Figur laeuft",150);
                     else if (!anchor) Tell("Story-Figur fehlt. Ohne Speichern Teststand laden.",150);
                     for(int i=166;i<=169;i++) Call(DISABLE_CONTROL_ACTION,0,i,true);
-                    if (useWheel && !edit)
+                    if (useWheel && !edit && !options)
                     {
                         var selection=FallbackWheel();
+                        if (selection==Selection.Settings) { ToggleOptions(p); return; }
                         if (selection==Selection.Return) change=true;
                         if (selection==Selection.Edit) key=Keys.L;
                         if (selection==Selection.Unmask) key=Keys.M;
@@ -353,13 +359,19 @@ namespace SlotFour
                     if (recovery.Pending && !custom.Held && anchor)
                         Tell("Nach Respawn: Rad unten oder Strg+K zur Story-Figur",150);
                 }
-                else if (useWheel)
+                else if (useWheel && !options)
                 {
                     ObserveWheel();
                     change=pendingSwitch && unchecked(Game.GameTime-waitUntil)>=0;
                     if (change) pendingSwitch=false;
                 }
 
+                if (options)
+                {
+                    if (!Ready(p)) options=false;
+                    else SettingsMenu(key);
+                    return;
+                }
                 bool request=key==Keys.K || change;
                 if (request) log.Write("switch requested via "+(key==Keys.K?"keyboard":"wheel")+" player="+p);
                 if (fourth!=0 && request)
@@ -447,6 +459,7 @@ namespace SlotFour
                 original=p; originalModel=m; fourth=created;
                 try
                 {
+                    restoreClothes=true;
                     Call(SET_PED_DEFAULT_COMPONENT_VARIATION,created);
                     Call(SET_PED_COMPONENT_VARIATION,created,1,0,0,0);
                     Blend();
@@ -547,8 +560,15 @@ namespace SlotFour
         {
             log.Write("apply details hair="+avatar.Face[4]);
             pendingFace=false;
-            for (int i=0;i<5;i++) Call(SET_PED_MICRO_MORPH,fourth,morph[i],avatar.Face[5+i]*.1f);
+            for (int i=0;i<Studio.Morph.Length;i++) Call(SET_PED_MICRO_MORPH,fourth,Studio.Morph[i],Studio.Value(avatar,5+i)*.1f);
             RefreshPortrait();
+            if (!restoreClothes)
+            {
+                if (Call<bool>(IS_PED_COMPONENT_VARIATION_VALID,fourth,2,avatar.Face[4],0))
+                    Call(SET_PED_COMPONENT_VARIATION,fourth,2,avatar.Face[4],0,0);
+                return;
+            }
+            restoreClothes=false;
             for (int i=2;i<12;i++)
             {
                 int d=i==2?avatar.Face[4]:avatar.Clothes[i*2], t=i==2?0:avatar.Clothes[i*2+1];
@@ -565,37 +585,5 @@ namespace SlotFour
             }
         }
 
-        void Editor(Keys key)
-        {
-            foreach (int action in new[]{19,21,22,23,24,25,27,30,31,37,44,45,75,140,141,142,172,173,174,175,176,177,201,202})
-                Call(DISABLE_CONTROL_ACTION,0,action,true);
-            if (Tap(177) || Tap(202) || key==Keys.Back) { CloseEditor(); return; }
-            if (Tap(172)) key=Keys.Up;
-            if (Tap(173)) key=Keys.Down;
-            if (Tap(174)) key=Keys.Left;
-            if (Tap(175)) key=Keys.Right;
-            if (Tap(176) || Tap(201)) key=Keys.Enter;
-            if (pendingFace) { Tell("Gesicht wird geladen",100); return; }
-            if (key==Keys.Enter)
-            {
-                Sync(true);
-                if (blocked) { Tell("Vorschau, kein Speichern: "+Status()); return; }
-                Save(); CloseEditor(); return;
-            }
-            row=(row+(key==Keys.Down?1:key==Keys.Up?-1:0)+10)%10;
-            int delta=key==Keys.Left?-1:key==Keys.Right?1:0;
-            if (delta!=0)
-            {
-                int max=row==4?Math.Max(0,Call<int>(GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS,fourth,2)-1):Avatar.Max[row];
-                int v=avatar.Face[row]+delta;
-                avatar.Face[row]=v<Avatar.Min[row]?max:v>max?Avatar.Min[row]:v;
-                if (row<4) Blend(); else Details();
-            }
-            if (key!=Keys.None) log.Write("editor "+key+" "+labels[row]+"="+avatar.Face[row]);
-            Label(.2f,.37f,"Gesicht   "+(row+1)+" / 10",false);
-            Label(.2f,.425f,labels[row]+"   < "+avatar.Face[row]+" >",true);
-            Label(.2f,.48f,blocked?"Nur Vorschau":"A / Enter: Speichern",false);
-            Label(.2f,.535f,"B / Zurueck: Ende",false);
-        }
     }
 }
