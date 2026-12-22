@@ -22,6 +22,28 @@ namespace SlotFour
                 return BitConverter.ToString(sha.ComputeHash(input)).Replace("-", "");
         }
 
+        public readonly string Activation;
+        readonly Func<Revision> check;
+
+        // Preserve the original XML location for legacy keys. Other provider IDs
+        // remain opaque and never become raw filesystem path components.
+        static string Segment(string id, string pattern)
+        {
+            if (string.IsNullOrWhiteSpace(id)) throw new InvalidDataException("Leere Kennung");
+            if (Regex.IsMatch(id,pattern)) return id;
+            using (var bytes = new MemoryStream(Encoding.UTF8.GetBytes(id))) return "id-"+Hash(bytes);
+        }
+
+        public Revision(string profile, string slot, string revision, long ticks, string activation, Func<Revision> verify)
+        {
+            Profile=Segment(profile,@"\A[A-F0-9]{64}\z");
+            Slot=Segment(slot,@"\ASGTA5[0-9]{4}\z");
+            Digest=Segment(revision,@"\A[A-F0-9]{64}\z");
+            Ticks=ticks;
+            Activation=activation;
+            check=verify;
+        }
+
         public Revision(string path)
         {
             var f = new FileInfo(path);
@@ -44,7 +66,8 @@ namespace SlotFour
 
         public void Verify()
         {
-            if (new Revision(FilePath).Key != Key) throw new IOException("Revision geaendert");
+            var live=check==null ? new Revision(FilePath) : check();
+            if (live==null || live.Activation!=Activation || live.Key!=Key) throw new IOException("Revision geaendert");
         }
 
         public static Revision[] List(string directory)
@@ -94,6 +117,12 @@ namespace SlotFour
         public Avatar Read(Revision r)
         {
             r.Verify();
+            return ReadSnapshot(r);
+        }
+
+        // A confirmed new save may already have replaced the old SGTA5 file.
+        public Avatar ReadSnapshot(Revision r)
+        {
             var options = new XmlReaderSettings { DtdProcessing=DtdProcessing.Prohibit,
                 XmlResolver=null, MaxCharactersInDocument=32768 };
             XElement xml;
@@ -125,6 +154,7 @@ namespace SlotFour
                 else
                 {
                     Read(r); // Never silently repair a corrupt or misbound document.
+                    r.Verify();
                     File.Replace(temp,path,path+".bak");
                 }
             }

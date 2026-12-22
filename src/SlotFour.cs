@@ -18,6 +18,9 @@ namespace SlotFour
         readonly string directory, log;
         readonly bool useWheel, compatible;
         Wheel wheel = new Wheel();
+        readonly LootingStatus looting;
+        int nextPoll;
+        bool blocked;
         Revision current;
         Revision[] choices;
         Avatar avatar;
@@ -31,6 +34,9 @@ namespace SlotFour
             string root=Path.Combine(BaseDirectory,"SlotFour");
             store=new Profiles(Path.Combine(root,"Progress"));
             log=Path.Combine(root,"SlotFour.log");
+            if (!string.Equals(Settings.GetValue("Save","Provider","Looting"),"Manual",StringComparison.OrdinalIgnoreCase))
+                looting=new LootingStatus(Path.Combine(BaseDirectory,"GTA5Looting.StoryClothingTest.Assets",
+                    "StorySaveStatus.xml"),LootingStatus.Session(),store);
             directory=Settings.GetValue("Save","Directory","");
             useWheel=Settings.GetValue("Input","Wheel",true);
             var v=System.Diagnostics.FileVersionInfo.GetVersionInfo(Application.ExecutablePath);
@@ -101,6 +107,28 @@ namespace SlotFour
             if (wheel.Selected) Tell(fourth==0?"Unten: eigener Charakter":"Unten: zurueck",100);
         }
 
+        void Sync(bool force)
+        {
+            if (looting==null || (!force && unchecked(Game.GameTime-nextPoll)<0)) return;
+            nextPoll=unchecked(Game.GameTime+500);
+            blocked=true;
+            var live=looting.Poll();
+            if (fourth==0) current=live;
+            // Keep the live ped tied to its original activation, even across a
+            // reload of the exact same save. Return must always remain possible.
+            blocked=live==null || current==null || current.Activation!=live.Activation || current.Key!=live.Key;
+            if (blocked) edit=false;
+        }
+
+        string Status()
+        {
+            if (looting.State=="Unavailable") return "Status fehlt oder ungueltig. GTA5Looting RC57 pruefen";
+            if (looting.State=="AwaitingConfirmation") return "Spielstand in GTA5Looting bestaetigen";
+            if (looting.State!="Confirmed") return "GTA5Looting: "+looting.State;
+            if (blocked) return "Zuordnung gewechselt. Zur Story-Figur zurueckkehren";
+            return current.Slot+" / "+current.Digest.Substring(0,8)+" automatisch gebunden";
+        }
+
         void Frame(object sender,EventArgs args)
         {
             Keys key=input; input=Keys.None;
@@ -111,6 +139,7 @@ namespace SlotFour
                 if (Call<bool>(NETWORK_IS_SESSION_ACTIVE) || Call<bool>(GET_IS_LOADING_SCREEN_ACTIVE)
                     || (paused && Call<bool>(IS_SCREEN_FADED_OUT)))
                 {
+                    looting?.Reset(); nextPoll=Game.GameTime;
                     current=null; avatar=null; choices=null; edit=pendingSwitch=pendingFace=false;
                     wheel=new Wheel(); fourth=original=0; return;
                 }
@@ -138,6 +167,18 @@ namespace SlotFour
                 }
                 bool change=pendingSwitch && unchecked(Game.GameTime-waitUntil)>=0;
                 if (change) pendingSwitch=false;
+                if (looting!=null)
+                {
+                    bool returning=fourth!=0 && (key==Keys.K || change);
+                    // Returning must not depend on a working provider or disk.
+                    if (!returning) Sync(key==Keys.J || key==Keys.K || change || key==Keys.L || key==Keys.Enter);
+                    if (key==Keys.J) { Tell(Status()); return; }
+                    if (blocked && !returning)
+                    {
+                        if (change || key==Keys.K || key==Keys.L || key==Keys.Enter) Tell(Status());
+                        return;
+                    }
+                }
                 if (choices!=null) { if (!Ready(p)) choices=null; else Menu(key); return; }
                 if (key==Keys.J && fourth==0 && Ready(p) && !wheel.Selected)
                 {
@@ -163,12 +204,15 @@ namespace SlotFour
         }
         void Enter(int p)
         {
+            if (looting!=null && !File.Exists(store.Location(current)))
+                store.Write(current,new Avatar(),true);
             avatar=store.Read(current);
             var model=new Model(Freemode);
             if (!model.Request(3000)) { Tell("Modell konnte nicht laden"); return; }
             try
             {
                 if (!Ready(p)) return;
+                current.Verify();
                 int m=Call<int>(GET_ENTITY_MODEL,p);
                 if (!Story(m)) return;
                 Vector3 pos=Call<Vector3>(GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS,p,1.4f,0f,0f);
@@ -202,7 +246,12 @@ namespace SlotFour
             if (save && pendingFace) Tell("Gesicht nicht fertig. Ohne Speichern zurueck.");
             if (save && !pendingFace)
             {
-                try { Save(); }
+                try
+                {
+                    Sync(true);
+                    if (blocked) Tell("Ohne Speichern zurueck: "+Status());
+                    else Save();
+                }
                 catch (Exception ex) { Error(ex); } // A disk error must not trap the player.
             }
             Call(CHANGE_PLAYER_PED,Game.Player.Handle,original,true,false);
@@ -214,6 +263,7 @@ namespace SlotFour
         {
             if (!Alive(fourth,Freemode) || fourth!=PlayerPed() || pendingFace)
                 throw new InvalidOperationException("Figur noch nicht bereit");
+            current.Verify();
             avatar.Health=Call<int>(GET_ENTITY_HEALTH,fourth);
             avatar.Armor=Call<int>(GET_PED_ARMOUR,fourth);
             for (int i=0;i<12;i++)

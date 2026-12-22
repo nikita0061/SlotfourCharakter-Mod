@@ -57,6 +57,71 @@ try
     foreach(int sector in new[]{0,1,3})
         Check(!w.Observe(4,2) && !w.Observe(4,sector) && !w.Observe(0,sector));
     Check(!w.Observe(1,2) && !w.Observe(0,2));
+    string file=Path.Combine(root,"StorySaveStatus.xml");
+    string session=LootingStatus.Session();
+    var bridge=new LootingStatus(file,session,store);
+    Check(bridge.Poll()==null);
+    string Xml(string activation, string digest, string slot="SGTA50001") =>
+        new System.Xml.Linq.XElement("StorySaveStatus",
+            new System.Xml.Linq.XAttribute("version",1),
+            new System.Xml.Linq.XAttribute("session",session),
+            new System.Xml.Linq.XAttribute("updatedUtc","2025-01-01T00:00:00.0000000Z"),
+            new System.Xml.Linq.XAttribute("state","Confirmed"),
+            new System.Xml.Linq.XAttribute("slot",slot),
+            new System.Xml.Linq.XAttribute("profile",a.Profile),
+            new System.Xml.Linq.XAttribute("revision",digest),
+            new System.Xml.Linq.XAttribute("savedUtc",new DateTime(a.Ticks,DateTimeKind.Utc).ToString("o")),
+            new System.Xml.Linq.XAttribute("activation",activation)).ToString();
+    var status=Xml("first",a.Digest);
+    foreach(var bad in new[]{status.Replace(session,"1/5"),status.Replace("version=\"1\"","version=\"2\""),
+        status.Replace("first",""),status.Replace(a.Profile,""),status.Replace("savedUtc","other"),
+        status.Replace("StorySaveStatus","Other"),"<broken","<!DOCTYPE a><a/>"})
+    {
+        File.WriteAllText(file,bad);
+        Check(bridge.Poll()==null);
+    }
+    File.WriteAllText(file,status);
+    using(var shared=File.Open(file,FileMode.Open,FileAccess.ReadWrite,FileShare.ReadWrite|FileShare.Delete))
+        Check(bridge.Poll().Key==a.Key);
+    Revision first=bridge.Poll();
+    // The local SGTA file was changed above. Auto mode never rescans it.
+    Check(store.Read(first).Health==143);
+    foreach(var state in new[]{"Pending","AwaitingConfirmation","Unassigned","Inactive","Unknown"})
+    {
+        File.WriteAllText(file,status.Replace("Confirmed",state));
+        Check(bridge.Poll()==null);
+        Reject(()=>store.Write(first,loaded,false));
+        File.WriteAllText(file,status);
+        Check(bridge.Poll().Key==first.Key);
+    }
+    File.WriteAllText(file,status.Replace("Confirmed","Pending"));
+    Check(bridge.Poll()==null);
+    File.WriteAllText(file,Xml("first","save-as","SGTA50009"));
+    var copy=bridge.Poll();
+    Check(store.Read(copy).Health==143 && store.ReadSnapshot(first).Health==143);
+    var changed=store.Read(copy);
+    changed.Health=120;
+    store.Write(copy,changed,false);
+    File.WriteAllText(file,Xml("first","new-save","SGTA50009"));
+    Check(store.Read(bridge.Poll()).Health==120);
+    File.WriteAllText(file,status);
+    Check(store.Read(bridge.Poll()).Health==143);
+    File.WriteAllText(file,Xml("second",a.Digest));
+    Check(bridge.Poll().Key==first.Key);
+    Reject(()=>store.Write(first,changed,false));
+    File.WriteAllText(file,Xml("third","different"));
+    Check(!File.Exists(store.Location(bridge.Poll())));
+    File.WriteAllText(file,Xml("third","../../outside","../test"));
+    Check(!bridge.Poll().Key.Contains(".."));
+    File.WriteAllText(file,status);
+    bridge.Poll();
+    File.WriteAllText(file,Xml("first","profile-change").Replace(a.Profile,"other-profile"));
+    Check(!File.Exists(store.Location(bridge.Poll())));
+    File.WriteAllText(file,status);
+    bridge.Poll();
+    bridge.Reset();
+    File.WriteAllText(file,Xml("first","after-reset"));
+    Check(!File.Exists(store.Location(bridge.Poll())));
     Console.WriteLine(checks+" checks passed");
 }
 finally { Directory.Delete(root,true); }
