@@ -1,10 +1,10 @@
-# SlotFour · 0.3.1 Preview
+# SlotFour · 0.4.0 Preview
 
 Experimenteller vierter Charakter im Story-Modus von GTA V Legacy 1.0.3889.0 für Windows x64. Der Code erstellt einen separaten männlichen Freemode-Ped und übergibt die Steuerung mit CHANGE_PLAYER_PED. Beim Rückwechsel sucht er die ursprüngliche Figur über Handle und Modell. Der interne Story-Index bleibt der von GTA. Die Engine kann die ursprüngliche Figur entfernen oder weiter auf deren Daten zugreifen.
 
-**Der Hotfix ist noch nicht im Spiel getestet.** Nur mit gesicherten Testspielständen offline ausprobieren. Vorab Autospeichern abschalten. Während SlotFour aktiv ist in der Nähe bleiben, keine Mission starten, nicht sterben, den Spielstand nicht laden oder in GTA speichern. Keine Skripte neu laden. Falls die Story-Figur fehlt oder der Wechsel hängen bleibt, ohne Speichern beenden und den Testspielstand ohne die Mod laden.
+**Die Preview ist noch nicht im Spiel getestet.** Nur mit gesicherten Testspielständen offline ausprobieren. Vorab Autospeichern abschalten. Während SlotFour aktiv ist in der Nähe bleiben, keine Mission starten, den Spielstand nicht laden oder in GTA speichern. Keine Skripte neu laden. Falls die Story-Figur fehlt oder der Wechsel hängen bleibt, ohne Speichern beenden und den Testspielstand ohne die Mod laden.
 
-## Update von 0.3.0
+## Update von 0.3.x
 
 Spiel schließen und nur `scripts/SlotFour.dll` ersetzen. INI und Profilordner behalten. Die Version 0.3.1 behebt zu lange temporäre Dateinamen beim ersten Charakterwechsel. Bestehende XMLs bleiben lesbar. Beim nächsten Speichern entsteht eine kurze Datei im Ordner Progress. Die bisherige Datei bleibt als Sicherheitskopie bestehen, die kurze Datei hat Vorrang.
 
@@ -21,8 +21,21 @@ Spiel schließen und nur `scripts/SlotFour.dll` ersetzen. INI und Profilordner b
 - Mit einer Story-Figur zu Fuß auf einer freien Fläche starten. Etwa zwei Meter rechts neben der Figur freihalten.
 - **Strg+J** zeigt im Automatikmodus den Status. Sobald GTA5Looting den Spielstand bestätigt, ist keine Auswahl nötig. Das erste Umschalten öffnet die zugehörige XML oder legt sie neu an. Bei mehrdeutiger Zuordnung zuerst in GTA5Looting klären, welcher Spielstand aktiv ist.
 - **Strg+K** wechselt zur vierten Figur. Sofort mit **Strg+K** zurückwechseln. Figur, Kleidung, Gesundheit, Waffen und Geld kontrollieren. Für alle drei Story-Figuren wiederholen. Schlägt die Rückkehr fehl, Test abbrechen.
-- **Strg+L** öffnet und schließt bei der vierten Figur den Editor. Mit Pfeiltasten Merkmale und Werte wählen. **Enter** speichert das XML. Der normale Rückwechsel speichert ebenfalls, sobald der Kopf fertig geladen ist.
-- **Charakterrad** im freien Spiel offen halten, nach unten bewegen, auf den SlotFour-Hinweis achten und loslassen. Unten schaltet zur vierten Figur oder zurück zur Ausgangsfigur. Erst danach die übrigen Story-Figuren auswählen. Zum Abbruch vor dem Loslassen auf eine andere Richtung wechseln. Falls der Online-Dialog erscheint, abbrechen und `Wheel=false` setzen. Das schaltet die Mod-Integration aus und stellt das normale Rad inklusive Online-Feld wieder her. Strg+K bleibt verfügbar.
+- **Story-Figur → SlotFour** Die Taste für das Charakterrad halten (Standard am Controller Steuerkreuz unten), rechten Stick nach unten bewegen, dann die Taste loslassen. Falls der Online-Dialog erscheint, abbrechen und `Wheel=false` setzen. Das schaltet beide Radfunktionen der Mod ab. Strg+K und Strg+L bleiben verfügbar.
+- **SlotFour → Story-Figur** Die gleiche Taste halten. Bei der vierten Figur erscheint ein eigenes Menü. Rechten Stick nach unten bewegen und die Taste loslassen. Links oder rechts bricht die Auswahl ab. Erst zurück zur Ausgangsfigur wechseln und danach das normale Story-Rad benutzen.
+- **Gesicht** Im eigenen Menü den Stick nach oben bewegen und loslassen oder Strg+L drücken. Die Kamera zeigt das Gesicht, sofern die normale Spielkamera aktiv war. Am Steuerkreuz oder mit den Pfeiltasten wechseln oben und unten das Merkmal, links und rechts den Wert. A / Enter speichert. B / Rücktaste oder Strg+L schließt den Editor. Änderungen bleiben am Ped und werden beim normalen Rückwechsel mitgespeichert. Bei „Nur Vorschau“ erst die Zuordnung mit Strg+J prüfen. Die zehn Merkmale umfassen Eltern, Mischwerte, Frisur und fünf Gesichtsformen.
+
+## Tod und Rückkehr
+
+Bei Tod, einem neuen Ped oder einem unerwarteten Modellwechsel hält SlotFour die ID der Ausgangsfigur fest. Während der Wiederbelebung kann die Story-Figur kurz erscheinen. Bleibt sie 15 Sekunden im freien Spiel aktiv, endet die Wiederherstellung. Bei wieder aktivem Freemode-Ped ist nur die Rückkehr möglich. Nach der Blende zu Fuß ohne Fahndung unten im Menü oder Strg+K wählen. SlotFour schreibt den wiederbelebten Ped nicht in die XML und löscht ihn nicht. Erst ein neuer Wechsel von der Story-Figur aus lädt das gespeicherte Aussehen.
+
+Die Rückkehr setzt voraus, dass GTA die Ausgangsfigur noch mit passender ID und Modell vorhält. Fehlt sie, ohne Speichern neu laden. SlotFour ersetzt in diesem Fall kein Story-Modell. Das Pausenmenü kann weiter den Namen der Story-Figur zeigen.
+
+## Testprotokoll
+
+`scripts/SlotFour/SlotFour.log` wird ab Skriptstart fortgeschrieben. UTC-Zeit, Sitzungskennung und laufende Nummer kennzeichnen jeden Eintrag. Das Log enthält unter anderem Version, Spielzustände, Mod-Eingaben, Wechselentscheidungen, Modell- und Ped-IDs, Editorwerte, Speicherstatus, XML-Schreibvorgänge, Tod, Rückkehr und Fehler. Identische Zustände werden zusammengefasst. Alle 15 Sekunden Spielzeit folgt ein Status. Bei einer Dateisperre werden bis zu 128 Ereignisse zurückgehalten. Bei dauerhafter Sperre oder Spielabbruch können Einträge fehlen.
+
+Für einen Test zuerst den Rückwechsel per Controller prüfen, dann eine Frisur speichern und nach erneutem Einstieg kontrollieren. Den Respawn zuletzt mit einem separaten Testspielstand überprüfen. Bei Problemen den Abschnitt ab dem jüngsten START teilen. Ausnahmetexte können lokale Dateipfade enthalten. Wenn START fehlt, zusätzlich ScriptHookVDotNet.log prüfen.
 
 ## XML und Spielstände
 

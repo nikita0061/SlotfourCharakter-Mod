@@ -109,7 +109,8 @@ namespace SlotFour
     internal sealed class Profiles
     {
         readonly string root;
-        public Profiles(string directory) { root = directory; }
+        readonly SessionLog trace;
+        public Profiles(string directory, SessionLog log=null) { root = directory; trace=log; }
         // The game hosts .NET Framework with legacy Windows path limits.
         // Keep 128 bits for the filename and verify the full key inside the XML.
         public string Location(Revision r)
@@ -144,6 +145,7 @@ namespace SlotFour
         // A confirmed new save may already have replaced the old SGTA5 file.
         public Avatar ReadSnapshot(Revision r)
         {
+            trace?.Write("XML read "+Path.GetFileName(Location(r)));
             var options = new XmlReaderSettings { DtdProcessing=DtdProcessing.Prohibit,
                 XmlResolver=null, MaxCharactersInDocument=32768 };
             XElement xml;
@@ -165,6 +167,7 @@ namespace SlotFour
                 new XElement("Armor",a.Armor),new XElement("Clothes",string.Join(",",a.Clothes)),
                 new XElement("Props",string.Join(",",a.Props)));
             string path=Location(r);
+            trace?.Write("XML begin "+(create?"create ":"update ")+Path.GetFileName(path));
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             if (create && Exists(r)) throw new IOException("Profil existiert bereits");
             string temp=TempPath();
@@ -187,6 +190,7 @@ namespace SlotFour
                     if (File.Exists(path)) File.Replace(temp,path,path+".bak");
                     else File.Move(temp,path);
                 }
+                trace?.Write("XML committed "+Path.GetFileName(path));
             }
             finally { if (owned && File.Exists(temp)) File.Delete(temp); }
         }

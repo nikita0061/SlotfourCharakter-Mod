@@ -150,6 +150,53 @@ try
     bridge.Reset();
     File.WriteAllText(file,Xml("first","after-reset"));
     Check(!File.Exists(store.Location(bridge.Poll())));
+    var custom=new CustomWheel();
+    Check(custom.Update(false,0,1)==Selection.None);
+    Check(custom.Update(true,.1f,.9f)==Selection.None && custom.Choice==Selection.Return);
+    custom.Update(true,0,0);
+    Check(custom.Update(false,0,0)==Selection.Return && !custom.Held);
+    Check(custom.Update(false,0,0)==Selection.None);
+    custom.Update(true,0,-1);
+    Check(custom.Update(false,0,0)==Selection.Edit);
+    custom.Update(true,0,1);
+    custom.Update(true,.95f,.7f);
+    Check(custom.Update(false,0,0)==Selection.None);
+    custom.Update(true,0,.2f);
+    Check(custom.Update(false,0,0)==Selection.None);
+    custom.Update(true,0,1);
+    custom.Reset();
+    Check(custom.Update(false,0,0)==Selection.None);
+
+    var respawn=new Respawn();
+    respawn.Begin();
+    Check(respawn.Pending && !respawn.StorySettled(true,1000));
+    Check(!respawn.StorySettled(true,2100));
+    Check(!respawn.StorySettled(false,2200) && respawn.Pending);
+    Check(respawn.CanReturn(234,123,true));
+    Check(!respawn.CanReturn(123,123,true) && !respawn.CanReturn(234,123,false));
+    Check(!respawn.CanReturn(0,123,true) && !respawn.CanReturn(234,0,true));
+    Check(!respawn.StorySettled(true,5000) && respawn.StorySettled(true,20000));
+    respawn.Reset();
+    Check(!respawn.Pending);
+
+    var logFile=Path.Combine(root,"logs","SlotFour.log");
+    var trace=new SessionLog(logFile);
+    trace.Write("START");
+    trace.Change("phase","game");
+    trace.Change("phase","game");
+    trace.Change("phase","death");
+    Check(File.ReadAllLines(logFile).Length==3);
+    using (File.Open(logFile,FileMode.Open,FileAccess.ReadWrite,FileShare.None))
+    {
+        trace.Write("during lock");
+        Check(trace.Failed);
+    }
+    trace.Retry();
+    Check(!trace.Failed && File.ReadAllText(logFile).Contains("during lock"));
+    trace.Write("return");
+    Check(!trace.Failed && File.ReadAllText(logFile).Contains("return"));
+    new SessionLog(logFile).Write("START");
+    Check(File.ReadAllLines(logFile).Length==6 && File.ReadAllText(logFile).Contains("phase death"));
     Console.WriteLine(checks+" checks passed");
 }
 finally { Directory.Delete(root,true); }

@@ -38,7 +38,7 @@ jobs:
       - run: dotnet run --project tests -c Release
   publish-preview:
     needs: [build, windows-paths]
-    if: github.event_name == 'push' && github.ref == 'refs/tags/v0.3.1-preview'
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v0.4.0-preview'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -52,15 +52,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         working-directory: package
         run: |
-          zip -qr SlotFour-0.3.1-preview.zip scripts README.md
-          unzip -t SlotFour-0.3.1-preview.zip
-          gh release create "$GITHUB_REF_NAME" SlotFour-0.3.1-preview.zip \
+          zip -qr SlotFour-0.4.0-preview.zip scripts README.md
+          unzip -t SlotFour-0.4.0-preview.zip
+          gh release create "$GITHUB_REF_NAME" SlotFour-0.4.0-preview.zip \
             --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-            --title "SlotFour 0.3.1 Preview · Legacy 1.0.3889.0" \
-            --notes 'Behebt PathTooLongException beim ersten Wechsel und beim Sichern eines Profils. Neue XML- und temporäre Dateien haben kurze Namen. Bestehende XMLs werden weiterhin gelesen. Der vollständige Revisionsschlüssel bleibt erhalten.
+            --title "SlotFour 0.4.0 Preview · Legacy 1.0.3889.0" \
+            --notes 'Eigenes Controller-Menü bei SlotFour, Gesichtseditor mit Nahansicht, Rückkehr nach Respawn und fortlaufendes Sitzungslog. Die Wiederherstellung benötigt eine noch vorhandene Story-Figur. Kein Ingame-Test dieser Version.
 
-          Update bei beendetem Spiel: nur scripts/SlotFour.dll ersetzen. INI und Progress behalten.
+          Bei beendetem Spiel nur scripts/SlotFour.dll ersetzen. INI und Progress behalten. Im freien Spiel das Charakterrad halten, rechten Stick nach unten für Rückkehr oder nach oben für den Editor bewegen und die Taste loslassen. Strg+K bleibt als Rückweg verfügbar.
 
-          Offline-Preview für Legacy 1.0.3889.0 und ScriptHookVDotNet Nightly.219. Noch kein Ingame-Test. Spielstände sichern, Autospeichern abschalten und zuerst mit Strg+K hin und zurück wechseln.
+          Legacy 1.0.3889.0, SHVDN Nightly.219. Nur offline mit gesichertem Testspielstand und deaktiviertem Autospeichern.
 
-          [Installation und Testablauf](https://github.com/nikita0061/SlotfourCharakter-Mod/blob/v0.3.1-preview/README.md)'
+          [Installation und Testablauf](https://github.com/nikita0061/SlotfourCharakter-Mod/blob/v0.4.0-preview/README.md)'
