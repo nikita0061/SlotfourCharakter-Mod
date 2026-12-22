@@ -1,4 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-<PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup>
+<PropertyGroup><TargetFramework>net8.0</TargetFramework><TargetFramework Condition="'$(OS)' == 'Windows_NT'">net48</TargetFramework>
+<LangVersion>12</LangVersion><OutputType>Exe</OutputType></PropertyGroup>
 <ItemGroup><Compile Include="../src/Core/*.cs"/></ItemGroup>
+<ItemGroup Condition="'$(TargetFramework)' == 'net48'"><Reference Include="System.Xml.Linq"/></ItemGroup>
 </Project>

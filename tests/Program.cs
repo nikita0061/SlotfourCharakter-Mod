@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using SlotFour;
 
-string root=Directory.CreateTempSubdirectory().FullName;
+string root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),Path.GetRandomFileName())).FullName;
 int checks=0;
 void Check(bool ok) { if(!ok) throw new Exception("Test failed "+checks); checks++; }
 void Reject(Action act) { try {act();} catch(Exception) { checks++; return; } throw new Exception("Expected rejection "+checks); }
@@ -20,10 +20,38 @@ try
     var list=Revision.List(root);
     Check(list.Length==2);
     var a=list[0]; var b=list[1];
-    Check(a.Profile==Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(root.ToUpperInvariant()))));
+    using (var sha=SHA256.Create())
+        Check(a.Profile==BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(root.ToUpperInvariant()))).Replace("-",""));
     Check(a.Digest=="BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD");
     Check(a.Key==a.Profile+"/SGTA50001/"+File.GetLastWriteTimeUtc(p).Ticks+"_"+a.Digest);
     var avatar=new Avatar();
+    // Model a game directory where the old XML fits, but its GUID temp file fails.
+    string game=Path.Combine(root,new string('g',Math.Max(1,79-root.Length)));
+    var compact=new Profiles(game);
+    string legacy=Path.Combine(game,a.Key+".xml");
+    string oldTemp=legacy+"."+Guid.NewGuid().ToString("N")+".tmp";
+    Check(legacy.Length<260 && oldTemp.Length>=260);
+    Directory.CreateDirectory(Path.GetDirectoryName(legacy));
+#if NET48
+    try { using (File.Create(oldTemp)) {} throw new Exception("Legacy path limit not active"); }
+    catch (PathTooLongException) { checks++; }
+#endif
+    Console.WriteLine($"Path lengths: old temp {oldTemp.Length}, new temp {compact.TempPath().Length}, XML {compact.Location(a).Length}");
+    Check(compact.Location(a).Length+4<260 && compact.TempPath().Length<260);
+    compact.Write(a,avatar,true);
+    Check(compact.Read(a).Health==200);
+    File.Move(compact.Location(a),legacy);
+    Check(compact.Exists(a) && compact.Read(a).Health==200);
+    Reject(()=>compact.Write(a,avatar,true));
+    compact.Write(a,new Avatar { Health=149 },false);
+    Check(compact.Read(a).Health==149 && File.Exists(legacy));
+    compact.Write(a,new Avatar { Health=130 },false);
+    Check(compact.Read(a).Health==130 && File.Exists(compact.Location(a)+".bak"));
+    Check(Directory.GetFiles(game).Length==2);
+    var deep=new Profiles(Path.Combine(game,new string('d',104)));
+    deep.Write(a,avatar,true);
+    deep.Write(a,avatar,false);
+    Check(deep.Read(a).Health==200 && deep.Location(a).Length+4<260);
     store.Write(a,avatar,true);
     Reject(()=>store.Write(a,avatar,true));
     avatar.Health=143; avatar.Armor=32; avatar.Face[6]=-5; avatar.Clothes[3]=3; avatar.Props[1]=0;

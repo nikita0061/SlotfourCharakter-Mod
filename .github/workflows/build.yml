@@ -26,9 +26,19 @@ jobs:
         with:
           name: SlotFour-Legacy
           path: package/
+  windows-paths:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet run --project tests -c Release
   publish-preview:
-    needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/tags/v0.3.0-preview'
+    needs: [build, windows-paths]
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v0.3.1-preview'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -42,13 +52,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         working-directory: package
         run: |
-          zip -qr SlotFour-0.3.0-preview.zip scripts README.md
-          unzip -t SlotFour-0.3.0-preview.zip
-          gh release create "$GITHUB_REF_NAME" SlotFour-0.3.0-preview.zip \
+          zip -qr SlotFour-0.3.1-preview.zip scripts README.md
+          unzip -t SlotFour-0.3.1-preview.zip
+          gh release create "$GITHUB_REF_NAME" SlotFour-0.3.1-preview.zip \
             --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-            --title "SlotFour 0.3.0 Preview · Legacy 1.0.3889.0" \
-            --notes 'Automatische Spielstandzuordnung über StorySaveStatus v1 von GTA5Looting ab RC57. Strg+J zeigt die Bindung an. Vorhandene XMLs mit gleichem Schlüssel bleiben nutzbar. Bei RC56 oder ohne GTA5Looting in SlotFour.ini unter [Save] den Wert Provider=Manual eintragen.
+            --title "SlotFour 0.3.1 Preview · Legacy 1.0.3889.0" \
+            --notes 'Behebt PathTooLongException beim ersten Wechsel und beim Sichern eines Profils. Neue XML- und temporäre Dateien haben kurze Namen. Bestehende XMLs werden weiterhin gelesen. Der vollständige Revisionsschlüssel bleibt erhalten.
+
+          Update bei beendetem Spiel: nur scripts/SlotFour.dll ersetzen. INI und Progress behalten.
 
           Offline-Preview für Legacy 1.0.3889.0 und ScriptHookVDotNet Nightly.219. Noch kein Ingame-Test. Spielstände sichern, Autospeichern abschalten und zuerst mit Strg+K hin und zurück wechseln.
 
-          [Installation und Testablauf](https://github.com/nikita0061/SlotfourCharakter-Mod/blob/v0.3.0-preview/README.md)'
+          [Installation und Testablauf](https://github.com/nikita0061/SlotfourCharakter-Mod/blob/v0.3.1-preview/README.md)'

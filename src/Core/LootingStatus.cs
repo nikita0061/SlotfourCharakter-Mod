@@ -76,7 +76,7 @@ namespace SlotFour
             // Same activation means a save, including Save As. Never copy a
             // live, unsaved editor buffer or overwrite an existing destination.
             if (last!=null && last.Profile==next.Profile && last.Activation==next.Activation &&
-                last.Key!=next.Key && !File.Exists(store.Location(next)) && File.Exists(store.Location(last)))
+                last.Key!=next.Key && !store.Exists(next) && store.Exists(last))
                 store.Write(next,store.ReadSnapshot(last),true);
             last=next;
             return next;

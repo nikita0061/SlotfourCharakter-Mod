@@ -1,8 +1,12 @@
-# SlotFour · 0.3.0 Preview
+# SlotFour · 0.3.1 Preview
 
 Experimenteller vierter Charakter im Story-Modus von GTA V Legacy 1.0.3889.0 für Windows x64. Der Code erstellt einen separaten männlichen Freemode-Ped und übergibt die Steuerung mit CHANGE_PLAYER_PED. Beim Rückwechsel sucht er die ursprüngliche Figur über Handle und Modell. Der interne Story-Index bleibt der von GTA. Die Engine kann die ursprüngliche Figur entfernen oder weiter auf deren Daten zugreifen.
 
-**Noch kein Ingame-Test.** Nur mit gesicherten Testspielständen offline ausprobieren. Vorab Autospeichern abschalten. Während SlotFour aktiv ist in der Nähe bleiben, keine Mission starten, nicht sterben, den Spielstand nicht laden oder in GTA speichern. Keine Skripte neu laden. Falls die Story-Figur fehlt oder der Wechsel hängen bleibt, ohne Speichern beenden und den Testspielstand ohne die Mod laden.
+**Der Hotfix ist noch nicht im Spiel getestet.** Nur mit gesicherten Testspielständen offline ausprobieren. Vorab Autospeichern abschalten. Während SlotFour aktiv ist in der Nähe bleiben, keine Mission starten, nicht sterben, den Spielstand nicht laden oder in GTA speichern. Keine Skripte neu laden. Falls die Story-Figur fehlt oder der Wechsel hängen bleibt, ohne Speichern beenden und den Testspielstand ohne die Mod laden.
+
+## Update von 0.3.0
+
+Spiel schließen und nur `scripts/SlotFour.dll` ersetzen. INI und Profilordner behalten. Die Version 0.3.1 behebt zu lange temporäre Dateinamen beim ersten Charakterwechsel. Bestehende XMLs bleiben lesbar. Beim nächsten Speichern entsteht eine kurze Datei im Ordner Progress. Die bisherige Datei bleibt als Sicherheitskopie bestehen, die kurze Datei hat Vorrang.
 
 ## Installation
 
@@ -22,7 +26,7 @@ Experimenteller vierter Charakter im Story-Modus von GTA V Legacy 1.0.3889.0 fü
 
 ## XML und Spielstände
 
-`scripts/SlotFour/Progress/<Profil>/<Slot>/<UTC-Ticks>_<SHA256>.xml` enthält Gesicht, Frisur, Gesundheit, Rüstung, Komponenten und Prop-Indizes der Freemode-Figur. Das Profil ist der SHA-256 des großgeschriebenen absoluten Profilordners ohne abschließenden Trenner (UTF-8). Nur der manuelle Modus liest SGTA5-Dateien. Änderungen am Spielstand erzeugen einen anderen Schlüssel. XML wird über eine temporäre Datei ersetzt, die Vorgängerversion bleibt als .bak liegen. Bei Fehlern siehe `scripts/SlotFour/SlotFour.log`.
+`scripts/SlotFour/Progress/<32 Hexzeichen>.xml` enthält Gesicht, Frisur, Gesundheit, Rüstung, Komponenten und Prop-Indizes der Freemode-Figur. Der Dateiname verwendet die ersten 128 Bit des SHA-256 über den vollständigen Revisionsschlüssel. Beim Lesen wird der vollständige Schlüssel in der XML geprüft. Die Profilkennung ist der SHA-256 des großgeschriebenen absoluten Profilordners ohne abschließenden Trenner (UTF-8). Nur der manuelle Modus liest SGTA5-Dateien. Änderungen am Spielstand erzeugen einen anderen Schlüssel. XML wird über eine temporäre Datei ersetzt, die Vorgängerversion bleibt als .bak liegen. Bei Fehlern siehe `scripts/SlotFour/SlotFour.log`.
 
 ### Automatische Zuordnung
 

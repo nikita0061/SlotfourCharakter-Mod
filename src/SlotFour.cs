@@ -74,7 +74,7 @@ namespace SlotFour
         {
             index=(index+choices.Length+(key==Keys.Left?-1:key==Keys.Right?1:0))%choices.Length;
             Revision r=choices[index];
-            bool exists=File.Exists(store.Location(r));
+            bool exists=store.Exists(r);
             if (key==Keys.Back) { choices=null; Tell("Abgebrochen"); return; }
             if (key!=Keys.Enter)
             {
@@ -204,7 +204,7 @@ namespace SlotFour
         }
         void Enter(int p)
         {
-            if (looting!=null && !File.Exists(store.Location(current)))
+            if (looting!=null && !store.Exists(current))
                 store.Write(current,new Avatar(),true);
             avatar=store.Read(current);
             var model=new Model(Freemode);

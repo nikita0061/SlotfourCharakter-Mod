@@ -110,7 +110,28 @@ namespace SlotFour
     {
         readonly string root;
         public Profiles(string directory) { root = directory; }
-        public string Location(Revision r) => Path.Combine(root,r.Key+".xml");
+        // The game hosts .NET Framework with legacy Windows path limits.
+        // Keep 128 bits for the filename and verify the full key inside the XML.
+        public string Location(Revision r)
+        {
+            using (var sha=SHA256.Create())
+            {
+                var hash=sha.ComputeHash(Encoding.UTF8.GetBytes(r.Key));
+                return Path.Combine(root,BitConverter.ToString(hash,0,16).Replace("-","")+".xml");
+            }
+        }
+
+        string Existing(Revision r)
+        {
+            string path=Location(r);
+            if (File.Exists(path)) return path;
+            string legacy=Path.Combine(root,r.Key+".xml");
+            return File.Exists(legacy) ? legacy : null;
+        }
+
+        public bool Exists(Revision r) => Existing(r)!=null;
+        internal string TempPath() => Path.Combine(root,Path.GetRandomFileName());
+
         static int[] Numbers(XElement xml,string name) =>
             xml.Element(name).Value.Split(',').Select(s=>int.Parse(s,CultureInfo.InvariantCulture)).ToArray();
 
@@ -126,7 +147,7 @@ namespace SlotFour
             var options = new XmlReaderSettings { DtdProcessing=DtdProcessing.Prohibit,
                 XmlResolver=null, MaxCharactersInDocument=32768 };
             XElement xml;
-            using (var file = File.OpenRead(Location(r)))
+            using (var file = File.OpenRead(Existing(r) ?? Location(r)))
             using (var reader = XmlReader.Create(file,options)) xml = XElement.Load(reader);
             if (xml.Name!="SlotFour" || (string)xml.Attribute("schema")!="1" ||
                 (string)xml.Attribute("revision")!=r.Key) throw new InvalidDataException("Falsches Profil");
@@ -145,20 +166,29 @@ namespace SlotFour
                 new XElement("Props",string.Join(",",a.Props)));
             string path=Location(r);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+            if (create && Exists(r)) throw new IOException("Profil existiert bereits");
+            string temp=TempPath();
+            bool owned=false;
             try
             {
-                using (var stream = File.Create(temp)) { xml.Save(stream); stream.Flush(true); }
+                using (var stream = new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                {
+                    owned=true;
+                    xml.Save(stream);
+                    stream.Flush(true);
+                }
                 r.Verify();
                 if (create) File.Move(temp,path);
                 else
                 {
                     Read(r); // Never silently repair a corrupt or misbound document.
                     r.Verify();
-                    File.Replace(temp,path,path+".bak");
+                    // On the first update the legacy XML itself remains the backup.
+                    if (File.Exists(path)) File.Replace(temp,path,path+".bak");
+                    else File.Move(temp,path);
                 }
             }
-            finally { if (File.Exists(temp)) File.Delete(temp); }
+            finally { if (owned && File.Exists(temp)) File.Delete(temp); }
         }
     }
 
