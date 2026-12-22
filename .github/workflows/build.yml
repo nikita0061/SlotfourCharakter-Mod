@@ -38,7 +38,7 @@ jobs:
       - run: dotnet run --project tests -c Release
   publish-preview:
     needs: [build, windows-paths]
-    if: github.event_name == 'push' && github.ref == 'refs/tags/v0.6.0-preview'
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v0.7.0-preview'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -52,15 +52,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         working-directory: package
         run: |
-          zip -qr SlotFour-0.6.0-preview.zip scripts README.md
-          unzip -t SlotFour-0.6.0-preview.zip
-          gh release create "$GITHUB_REF_NAME" SlotFour-0.6.0-preview.zip \
+          zip -qr SlotFour-0.7.0-preview.zip scripts README.md
+          unzip -t SlotFour-0.7.0-preview.zip
+          gh release create "$GITHUB_REF_NAME" SlotFour-0.7.0-preview.zip \
             --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-            --title "SlotFour 0.6.0 Preview · Legacy 1.0.3889.0" \
-            --notes 'Gesichtseditor mit 25 Werten, drei Seiten und verstellbarer Kamera. Einstellungen per Strg+O, Y im SlotFour-Rad oder optional über den Kontakt SlotFour mit iFruitAddon2. Anzeigename, Pausenkarte, Charakterrad, Maskenverhalten und Startzoom sind im Spiel einstellbar.
+            --title "SlotFour 0.7.0 Preview · Legacy 1.0.3889.0" \
+            --notes 'Steuerkreuz unten bei SlotFour eine Sekunde halten. Haltezeit und Radansicht sind per Strg+O einstellbar. Das Rad nutzt PLAYER_SWITCH aus dem Spiel. Das bisherige Menü bleibt als Ausweichoption. Experimentelle Namensanzeige direkt beim Öffnen des Pausenmenüs.
 
           Bei geschlossenem Spiel nur scripts/SlotFour.dll ersetzen. Bisherige INI und Profile behalten.
 
           Legacy 1.0.3889.0, SHVDN Nightly.219. Noch kein Ingame-Test dieser Version. Nur offline mit gesichertem Testspielstand und deaktiviertem Autospeichern.
 
-          [Installation und Testablauf](https://github.com/nikita0061/SlotfourCharakter-Mod/blob/v0.6.0-preview/README.md)'
+          [Installation und Testablauf](https://github.com/nikita0061/SlotfourCharakter-Mod/blob/v0.7.0-preview/README.md)'

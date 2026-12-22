@@ -275,6 +275,29 @@ try
     Reject(()=>testStore.Write(saveId,subject,false));
     subject.Extra=new int[2];
     Reject(()=>testStore.Write(saveId,subject,false));
+    var hold=new HoldGate();
+    foreach (int duration in new[]{96,118,757,999})
+    {
+        Check(!hold.Observe(true,10,1000));
+        Check(!hold.Observe(true,10+duration,1000));
+        Check(!hold.Observe(false,11+duration,1000) && !hold.Open && !hold.Pressed);
+    }
+    Check(!hold.Observe(true,2000,1000) && hold.Observe(true,3000,1000));
+    hold.Reset();
+    Check(!hold.Observe(true,3010,1500) && !hold.Observe(true,4509,1500));
+    Check(hold.Observe(true,4510,1500));
+    hold.Reset();
+    Check(!hold.Observe(true,int.MaxValue-500,1000) && hold.Observe(true,int.MinValue+499,1000));
+    Check(HoldGate.Clamp(-1)==250 && HoldGate.Clamp(5000)==2500);
+    Check(Selector.Direction(-1,0,-1)==Selector.StorySector(0x0D7114C9));
+    Check(Selector.Direction(0,-1,-1)==Selector.StorySector(unchecked((int)0x9B22DBAF)));
+    Check(Selector.Direction(1,0,-1)==Selector.StorySector(unchecked((int)0x9B810FA2)));
+    Check(Selector.Direction(0,1,-1)==2 && Selector.Direction(.1f,0,2)==2);
+    Check(Selector.Action(2,Selector.StorySector(0))==Selection.None);
+    foreach (int bound in new[]{0,1,3})
+        for(int pos=-1;pos<=3;pos++)
+            Check(Selector.Action(pos,bound)==((pos==bound || pos==2)?Selection.Return:Selection.None));
+
     Console.WriteLine(checks+" checks passed");
 }
 finally { Directory.Delete(root,true); }

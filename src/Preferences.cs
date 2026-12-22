@@ -15,7 +15,7 @@ namespace SlotFour
         bool phoneChecked, options, autoUnmask;
         int? callDue;
         int caller, option, preferredZoom, phoneHash;
-        static readonly string[] OptionLabels={"Anzeigename","Pausenanzeige","Charakterrad","Maske nach Respawn ab","Kamera beim Öffnen","Gesicht bearbeiten"};
+        static readonly string[] OptionLabels={"Anzeigename","Pausenanzeige","Charakterrad","Maske nach Respawn ab","Kamera beim Öffnen","Haltezeit","Radansicht","Gesicht bearbeiten"};
         static readonly string[] ZoomNames={"Porträt","Nah","Schultern"};
         static readonly float[] ZoomValues={32f,23f,45f};
 
@@ -78,7 +78,7 @@ namespace SlotFour
 
         void ApplyOption(int dir)
         {
-            if (option==5)
+            if (option==OptionLabels.Length-1)
             {
                 if (fourth==0) { Tell("Zuerst zu SlotFour wechseln"); return; }
                 options=false;
@@ -87,7 +87,8 @@ namespace SlotFour
             }
             string name=displayName;
             bool card=pauseCard, wheelOn=useWheel, unmask=autoUnmask;
-            int zoom=preferredZoom;
+            int zoom=preferredZoom, delay=delayMs;
+            bool gameWheel=preferGameWheel;
             switch(option)
             {
                 case 0:
@@ -99,16 +100,22 @@ namespace SlotFour
                 case 2: wheelOn=!wheelOn; break;
                 case 3: unmask=!unmask; break;
                 case 4: zoom=Studio.Wrap(zoom+dir,0,2); break;
+                case 5: delay=250*Studio.Wrap(delay/250+dir,1,10); break;
+                case 6: gameWheel=!gameWheel; break;
             }
             var ini=ScriptSettings.Load(Path.Combine(BaseDirectory,"SlotFour.ini"));
             ini.SetValue("Display","Name",name);
             ini.SetValue("Display","PauseCard",card);
             ini.SetValue("Display","Zoom",zoom);
             ini.SetValue("Input","Wheel",wheelOn);
+            ini.SetValue("Input","WheelHoldMs",delay);
+            ini.SetValue("Input","GameWheel",gameWheel);
             ini.SetValue("Gameplay","AutoUnmask",unmask);
             if (!ini.Save()) { Tell("SlotFour.ini konnte nicht gespeichert werden"); return; }
             displayName=name; pauseCard=card; useWheel=wheelOn;
             autoUnmask=unmask; preferredZoom=zoom;
+            delayMs=delay; preferGameWheel=gameWheel;
+            if (option==0) Tell("Anzeigename gespeichert: "+name);
             log.Write("settings saved "+OptionLabels[option]);
         }
 
@@ -117,11 +124,11 @@ namespace SlotFour
             key=PanelInput(key);
             if (key==Keys.Back) { options=false; return; }
             option=Studio.Wrap(option+(key==Keys.Up?-1:key==Keys.Down?1:0),0,OptionLabels.Length-1);
-            if (key==Keys.Enter || (option>0 && option<5 && (key==Keys.Left || key==Keys.Right)))
+            if (key==Keys.Enter || (option>0 && option<OptionLabels.Length-1 && (key==Keys.Left || key==Keys.Right)))
                 ApplyOption(key==Keys.Left?-1:1);
             if (!options) return;
             string[] values={displayName,pauseCard?"An":"Aus",useWheel?"An":"Aus",autoUnmask?"An":"Aus",
-                ZoomNames[preferredZoom],fourth==0?"Inaktiv":"Öffnen"};
+                ZoomNames[preferredZoom],delayMs+" ms",preferGameWheel?"GTA":"Klassisch",fourth==0?"Inaktiv":"Öffnen"};
             Header("Einstellungen","SLOT FOUR","MOD");
             for (int i=0;i<values.Length;i++)
                 PanelRow(i,OptionLabels[i],values[i],i==option,-1);

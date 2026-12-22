@@ -1,10 +1,10 @@
-# SlotFour · 0.6.0 Preview
+# SlotFour · 0.7.0 Preview
 
 Experimenteller vierter Charakter im Story-Modus von GTA V Legacy 1.0.3889.0 für Windows x64. Der Code erstellt einen separaten männlichen Freemode-Ped und übergibt die Steuerung mit CHANGE_PLAYER_PED. Beim Rückwechsel sucht er die ursprüngliche Figur über Handle und Modell. Der interne Story-Index bleibt der von GTA. Die Engine kann die ursprüngliche Figur entfernen oder weiter auf deren Daten zugreifen.
 
 **Die Preview ist noch nicht im Spiel getestet.** Nur mit gesicherten Testspielständen offline ausprobieren. Vorab Autospeichern abschalten. Während SlotFour aktiv ist in der Nähe bleiben, keine Mission starten, den Spielstand nicht laden oder in GTA speichern. Keine Skripte neu laden. Falls die Story-Figur fehlt oder der Wechsel hängen bleibt, ohne Speichern beenden und den Testspielstand ohne die Mod laden.
 
-## Update von 0.3.x bis 0.5.0
+## Update von 0.3.x bis 0.6.0
 
 Spiel schließen und nur `scripts/SlotFour.dll` ersetzen. INI und Profilordner behalten. Die bestehenden Profile bleiben lesbar. Neue Gesichtsmerkmale starten bei alten Profilen mit dem neutralen Wert 0. Die optionale Handy-Anbindung benötigt eine kompatible iFruitAddon2.dll im scripts-Ordner, beispielsweise aus der verwendeten Jailbreak-Installation. Keine zweite Kopie installieren.
 
@@ -13,7 +13,7 @@ Spiel schließen und nur `scripts/SlotFour.dll` ersetzen. INI und Profilordner b
 Im freien Spiel zu Fuß **SlotFour** im Handy anrufen oder **Strg+O** drücken. Mit der vierten Figur lässt sich bei geöffnetem eigenem Rad auch **Y** (Standardbelegung zum Einsteigen) verwenden. Der Anruf ist optional. Wenn das Handy beim Freemode-Modell nicht verfügbar ist, kann der Kontakt auch von einer Story-Figur aus angerufen werden.
 
 - Mit Steuerkreuz oder Pfeiltasten wählen. A oder Enter öffnet die Namenseingabe oder ändert die Einstellung. B oder Rücktaste schließt das Menü.
-- Der Anzeigename unterstützt bis zu 16 Zeichen. Er erscheint im Rad und auf der experimentellen Karte im Pausenmenü. Die Karte lässt sich ausblenden, falls das Spiel sie verdeckt oder die Skalierung nicht passt. Der interne Story-Name bleibt unverändert.
+- Der Anzeigename unterstützt bis zu 16 Zeichen. Er erscheint im Rad. SlotFour bereitet für das Pausenmenü eine Namenszeile als `scripts/SlotFour/PauseName.png` vor und fordert die Einblendung schon beim Tastendruck an. Das ist experimentell. Bei längeren Pausen kann die Anzeige nach zwei Minuten verschwinden. Bei falscher Position oder Anzeige über anderen Menüseiten die Pausenanzeige ausschalten. Im Log stehen `pause label ready`, `draw` und `clear` für die einzelnen Schritte. Der interne Story-Name bleibt unverändert.
 - Pausenanzeige, Rad, automatisches Abnehmen der Maske und Startzoom werden zusammen mit dem Namen in SlotFour.ini gespeichert. Diese Optionen gelten für alle Spielstände. Die Gesichtswerte bleiben in der jeweiligen Spielstand-XML.
 - Wenn das Rad abgeschaltet ist, übernimmt GTA sein originales Rad einschließlich Online-Feld. Dann nur Strg+K für SlotFour verwenden.
 
@@ -31,8 +31,10 @@ Im freien Spiel zu Fuß **SlotFour** im Handy anrufen oder **Strg+O** drücken. 
 - **Strg+J** zeigt im Automatikmodus den Status. Sobald GTA5Looting den Spielstand bestätigt, ist keine Auswahl nötig. Das erste Umschalten öffnet die zugehörige XML oder legt sie neu an. Bei mehrdeutiger Zuordnung zuerst in GTA5Looting klären, welcher Spielstand aktiv ist.
 - **Strg+K** wechselt zur vierten Figur. Sofort mit **Strg+K** zurückwechseln. Figur, Kleidung, Gesundheit, Waffen und Geld kontrollieren. Für alle drei Story-Figuren wiederholen. Schlägt die Rückkehr fehl, Test abbrechen.
 - **Story-Figur → SlotFour** Die Taste für das Charakterrad halten (Standard am Controller Steuerkreuz unten), rechten Stick nach unten bewegen, dann die Taste loslassen. Falls der Online-Dialog erscheint, abbrechen und `Wheel=false` setzen. Das schaltet beide Radfunktionen der Mod ab. Strg+K und Strg+L bleiben verfügbar.
-- **SlotFour → Story-Figur** Die gleiche Taste halten. Bei der vierten Figur erscheint ein eigenes Menü. Rechten Stick nach unten bewegen und die Taste loslassen. Rechts bricht ab, links nimmt die Maske ab. Die Porträts der beiden Figuren stammen aus dem laufenden Spiel. Solange sie laden, zeigt das Rad Kürzel. Erst zurück zur Ausgangsfigur wechseln und danach das normale Story-Rad benutzen.
-- **Gesicht** Im eigenen Menü den Stick nach oben bewegen und loslassen oder Strg+L drücken. Alternativ die letzte Zeile der Einstellungen bei aktiver vierter Figur wählen.
+- **SlotFour → Story-Figur** Steuerkreuz unten eine Sekunde halten. Kurzes Antippen löst keine Radaktion aus. Bei geöffnetem Rad den rechten Stick zur Ausgangsfigur bewegen und die Taste loslassen. Michael ist links, Franklin oben, Trevor rechts. Unten funktioniert weiterhin als Rückweg. Die beiden übrigen Story-Figuren bleiben gesperrt. Ohne Auswahl loslassen bricht ab.
+- **Haltezeit und Radansicht** Unter Strg+O sind 250 bis 2500 ms in Schritten von 250 ms einstellbar. In der INI unter `[Input]` gelten `WheelHoldMs=1000` und `GameWheel=true` als Standard. Die Ansicht GTA nutzt das im Spiel vorhandene PLAYER_SWITCH. Bei Ladeproblemen oder mit `GameWheel=false` erscheint das klassische SlotFour-Menü. Bei leerem oder fehlerhaftem Rad per Strg+O auf Klassisch umstellen.
+- **Zusatzaktionen** Bei geöffnetem Rad A für Gesicht, X für Maske ab, Y für Einstellungen. In der klassischen Ansicht zusätzlich Stick nach oben für Gesicht, links für Maske ab, rechts für Abbruch, unten für Rückkehr. Strg+K bleibt unabhängig von der Haltezeit verfügbar.
+- **Gesicht** Direkt per Strg+L oder die letzte Zeile der Einstellungen bei aktiver vierter Figur wählen.
 
 ## Gesichtseditor
 
@@ -54,7 +56,7 @@ Nach einem Wechsel geht die zurückgelassene Figur im Umkreis von etwa 45 Metern
 
 ## Masken
 
-**Strg+M** oder im eigenen Rad **links** setzt die Maskenkomponente auf den leeren Freemode-Wert zurück. Nur die vierte Figur ist betroffen. SlotFour schreibt keine Inventardaten. GTA5Looting führt ausgerüstete Masken weiterhin in der Sammlung. Es gibt keine zusätzliche Rückbuchung beim Abnehmen. SlotFour ignoriert Masken aus älteren XML-Outfits und speichert sie künftig nicht als Grundkleidung. Standardmäßig wird nach erkanntem Respawn eine sichtbare Maske einmal nach einer Sekunde abgenommen. Diese Option lässt sich über die Einstellungen deaktivieren. Andere Mods können sie anschließend wieder anlegen. Das Protokoll erfasst Modell- und Texturindex sowie die Rückmeldung nach dem Abnehmen.
+**Strg+M** oder bei geöffnetem Rad **X** setzt die Maskenkomponente auf den leeren Freemode-Wert zurück. Nur die vierte Figur ist betroffen. SlotFour schreibt keine Inventardaten. GTA5Looting führt ausgerüstete Masken weiterhin in der Sammlung. Es gibt keine zusätzliche Rückbuchung beim Abnehmen. SlotFour ignoriert Masken aus älteren XML-Outfits und speichert sie künftig nicht als Grundkleidung. Standardmäßig wird nach erkanntem Respawn eine sichtbare Maske einmal nach einer Sekunde abgenommen. Diese Option lässt sich über die Einstellungen deaktivieren. Andere Mods können sie anschließend wieder anlegen. Das Protokoll erfasst Modell- und Texturindex sowie die Rückmeldung nach dem Abnehmen.
 
 ## Tod und Rückkehr
 

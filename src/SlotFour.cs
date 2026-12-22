@@ -35,6 +35,7 @@ namespace SlotFour
         {
             string root=Path.Combine(BaseDirectory,"SlotFour");
             log=new SessionLog(Path.Combine(root,"SlotFour.log"));
+            PauseRenderer.Log=log;
             store=new Profiles(Path.Combine(root,"Progress"),log);
             log.Write("START SlotFour "+GetType().Assembly.GetName().Version);
             if (!string.Equals(Settings.GetValue("Save","Provider","Looting"),"Manual",StringComparison.OrdinalIgnoreCase))
@@ -42,6 +43,8 @@ namespace SlotFour
                     "StorySaveStatus.xml"),LootingStatus.Session(),store);
             directory=Settings.GetValue("Save","Directory","");
             useWheel=Settings.GetValue("Input","Wheel",true);
+            delayMs=HoldGate.Clamp(Settings.GetValue("Input","WheelHoldMs",1000));
+            preferGameWheel=Settings.GetValue("Input","GameWheel",true);
             displayName=Studio.CleanName(Settings.GetValue("Display","Name","Slot Four"));
             autoUnmask=Settings.GetValue("Gameplay","AutoUnmask",true);
             preferredZoom=Math.Max(0,Math.Min(2,Settings.GetValue("Display","Zoom",0)));
@@ -49,7 +52,7 @@ namespace SlotFour
             pauseCard=Settings.GetValue("Display","PauseCard",true);
             var v=System.Diagnostics.FileVersionInfo.GetVersionInfo(Application.ExecutablePath);
             compatible=v.FileMajorPart==1 && v.FileMinorPart==0 && v.FileBuildPart==3889 && v.FilePrivatePart==0;
-            log.Write($"game={v.FileVersion} supported={compatible} provider={(looting==null?"manual":"looting")} wheel={useWheel}");
+            log.Write($"game={v.FileVersion} supported={compatible} provider={(looting==null?"manual":"looting")} wheel={useWheel} delay={delayMs} gameWheel={preferGameWheel}");
             KeyDown+=(s,k)=> {
                 bool hotkey=k.Control && (k.KeyCode==Keys.J || k.KeyCode==Keys.K || k.KeyCode==Keys.L || k.KeyCode==Keys.M || k.KeyCode==Keys.O);
                 bool navigation=(options || edit || choices!=null) && (k.KeyCode==Keys.PageUp || k.KeyCode==Keys.PageDown || k.KeyCode==Keys.Enter || k.KeyCode==Keys.Back ||
@@ -59,6 +62,8 @@ namespace SlotFour
             Tick+=Frame;
             Aborted+=(s,e)=> {
                 log.Write("script abort");
+                PauseRenderer.NameToShow=null;
+                ResetWheel();
                 StopPhone();
                 DropParked(true); ReleasePhotos(); EndAid();
                 CloseEditor();
@@ -155,41 +160,10 @@ namespace SlotFour
             return current.Slot+" / "+current.Digest.Substring(0,8)+" automatisch gebunden";
         }
 
-        Selection FallbackWheel()
-        {
-            Call(DISABLE_CONTROL_ACTION,0,19,true);
-            bool held=Call<bool>(IS_DISABLED_CONTROL_PRESSED,0,19);
-            if (!held && !custom.Held) return Selection.None;
-            // Keep the native lower slot neutral if the game selector also appears.
-            if (GlobalVariable.Get(24430+104).Read<int>()==4)
-                GlobalVariable.Get(24430+69).Write(-1);
-            foreach (int action in new[]{1,2,12,13}) Call(DISABLE_CONTROL_ACTION,0,action,true);
-            float x=Call<float>(GET_DISABLED_CONTROL_NORMAL,0,13);
-            float y=Call<float>(GET_DISABLED_CONTROL_NORMAL,0,12);
-            if (Math.Max(Math.Abs(x),Math.Abs(y))<.1f)
-            {
-                x=Call<float>(GET_DISABLED_CONTROL_NORMAL,0,1);
-                y=Call<float>(GET_DISABLED_CONTROL_NORMAL,0,2);
-            }
-            var result=custom.Update(held,x,y);
-            log.Change("custom wheel",held?"held "+custom.Choice:"release "+result);
-            if (held && !recovery.Pending)
-            {
-                Call(DISABLE_CONTROL_ACTION,0,23,true);
-                if (Tap(23))
-                {
-                    custom.Reset();
-                    return Selection.Settings;
-                }
-            }
-            if (held) DrawRadial();
-            return result;
-        }
-
         int camera;
         void OpenEditor()
         {
-            custom.Reset(); edit=true;
+            StopInput(); edit=true;
             yaw=0; fov=ZoomValues[preferredZoom];
             hairMax=Math.Max(0,Call<int>(GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS,fourth,2)-1);
             log.Write("editor open");
@@ -221,13 +195,15 @@ namespace SlotFour
         void StopInput()
         {
             options=false; callDue=null;
-            if (custom.Held || pendingSwitch || wheel.Selected) log.Write("wheel interrupted");
-            choices=null; pendingSwitch=false; wheel=new Wheel(); custom.Reset();
+            if (hold.Pressed || pendingSwitch || wheel.Selected) log.Write("wheel interrupted");
+            choices=null; pendingSwitch=false; wheel=new Wheel();
+            if (hold.Pressed || nativeOpen) ResetWheel(true);
             CloseEditor();
         }
 
         void Forget(string reason)
         {
+            PauseRenderer.NameToShow=null;
             log.Write("detach "+reason+" story="+original+" fourth="+fourth);
             StopInput(); recovery.Reset(); pendingFace=false;
             EndAid(); ReleasePhotos(); lastMask=-1; maskCheckPed=0;
@@ -258,6 +234,7 @@ namespace SlotFour
                     if (log.Failed) GTA.UI.Screen.ShowSubtitle("SlotFour.log nicht beschreibbar",2500);
                 }
                 bool menu=Call<bool>(IS_PAUSE_MENU_ACTIVE);
+                PauseRenderer.NameToShow=null;
                 bool network=Call<bool>(NETWORK_IS_SESSION_ACTIVE);
                 bool loading=Call<bool>(GET_IS_LOADING_SCREEN_ACTIVE);
                 if (network || (paused && Call<bool>(IS_SCREEN_FADED_OUT)) || (loading && fourth==0))
@@ -280,12 +257,14 @@ namespace SlotFour
                     if (!recovery.Pending) Recover(dead?"death":busted?"arrest":loading?"loading":"actor changed");
                     if (!exists || dead || loading || !Story(model)) recovery.StorySettled(false,0);
                 }
+                if (pauseCard && fourth!=0 && p==fourth && model==Freemode && !dead && !loading && !busted)
+                    PauseRenderer.NameToShow=displayName;
                 if (fourth!=0 && (Tap(199) || Tap(200))) log.Write("pause input");
                 if (menu)
                 {
                     if (!paused) log.Write($"pause open card={pauseCard} player={p} fourth={fourth}");
                     paused=true;
-                    if (pauseCard && p==fourth && model==Freemode && !dead && !loading)
+                    if (PauseRenderer.NameToShow!=null && !PauseRenderer.Visible)
                     {
                         try { DrawPauseCard(); }
                         catch (Exception ex) { pauseCard=false; log.Write("pause card disabled "+ex); }
@@ -346,7 +325,7 @@ namespace SlotFour
                     for(int i=166;i<=169;i++) Call(DISABLE_CONTROL_ACTION,0,i,true);
                     if (useWheel && !edit && !options)
                     {
-                        var selection=FallbackWheel();
+                        var selection=SlotWheel();
                         if (selection==Selection.Settings) { ToggleOptions(p); return; }
                         if (selection==Selection.Return) change=true;
                         if (selection==Selection.Edit) key=Keys.L;
@@ -356,7 +335,7 @@ namespace SlotFour
                     if (pendingFace && Call<bool>(HAS_PED_HEAD_BLEND_FINISHED,p)) Details();
                     else if (pendingFace && unchecked(Game.GameTime-blendStarted)>5000)
                         log.Change("blend","waiting more than 5 seconds");
-                    if (recovery.Pending && !custom.Held && anchor)
+                    if (recovery.Pending && !hold.Open && anchor)
                         Tell("Nach Respawn: Rad unten oder Strg+K zur Story-Figur",150);
                 }
                 else if (useWheel && !options)
@@ -376,7 +355,7 @@ namespace SlotFour
                 if (request) log.Write("switch requested via "+(key==Keys.K?"keyboard":"wheel")+" player="+p);
                 if (fourth!=0 && request)
                 {
-                    custom.Reset(); CloseEditor();
+                    StopInput();
                     if (!Ready(p)) { RejectSwitch(p); return; }
                     Return(!recovery.Pending);
                     return;
@@ -418,7 +397,7 @@ namespace SlotFour
                     if (key==Keys.L)
                     {
                         if (edit) CloseEditor();
-                        else if (Ready(p)) OpenEditor();
+                        else if (Ready(p)) { OpenEditor(); return; }
                         else RejectSwitch(p);
                     }
                     if (edit && !Ready(p)) CloseEditor();
