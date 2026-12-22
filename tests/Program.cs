@@ -298,6 +298,30 @@ try
         for(int pos=-1;pos<=3;pos++)
             Check(Selector.Action(pos,bound)==((pos==bound || pos==2)?Selection.Return:Selection.None));
 
+    var fade=new ArrestFade();
+    Check(fade.Observe(0,200,true,true,true)==FadeAction.Wait);
+    fade.Begin(100);
+    Check(fade.Observe(0,100,true,true,false)==FadeAction.Wait);
+    Check(fade.Observe(30000,100,true,true,true)==FadeAction.Wait);
+    Check(fade.Observe(31000,200,true,true,false)==FadeAction.Wait);
+    Check(fade.Observe(45999,200,true,true,true)==FadeAction.Wait);
+    Check(fade.Observe(46000,200,true,true,false)==FadeAction.Automatic);
+    Check(!fade.Armed && fade.Observe(70000,200,true,true,true)==FadeAction.Wait);
+    fade.Begin(100);
+    Check(fade.Observe(0,200,true,false,false)==FadeAction.Wait);
+    Check(fade.Observe(16000,200,true,false,false)==FadeAction.Wait);
+    Check(fade.Observe(17000,200,true,false,true)==FadeAction.Manual);
+    fade.Begin(100);
+    Check(fade.Observe(0,200,true,true,false)==FadeAction.Wait);
+    Check(fade.Observe(15000,200,false,true,true)==FadeAction.Wait);
+    Check(fade.Observe(16000,200,true,true,false)==FadeAction.Wait);
+    Check(fade.Observe(31000,300,true,true,true)==FadeAction.Wait);
+    fade.Reset();
+    Check(fade.Observe(48000,300,true,true,true)==FadeAction.Wait);
+    fade.Begin(100);
+    Check(fade.Observe(int.MaxValue-5000,200,true,true,false)==FadeAction.Wait);
+    Check(fade.Observe(int.MinValue+9999,200,true,true,false)==FadeAction.Automatic);
+
     Console.WriteLine(checks+" checks passed");
 }
 finally { Directory.Delete(root,true); }

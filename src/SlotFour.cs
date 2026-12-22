@@ -205,7 +205,7 @@ namespace SlotFour
         {
             PauseRenderer.NameToShow=null;
             log.Write("detach "+reason+" story="+original+" fourth="+fourth);
-            StopInput(); recovery.Reset(); pendingFace=false;
+            StopInput(); arrestFade.Reset(); recovery.Reset(); pendingFace=false;
             EndAid(); ReleasePhotos(); lastMask=-1; maskCheckPed=0;
             fourth=original=0; avatar=null;
         }
@@ -214,6 +214,7 @@ namespace SlotFour
         {
             if (!recovery.Pending)
                 log.Write("recovery start "+reason+" story="+original+" fourth="+fourth);
+            if (reason=="arrest") arrestFade.Begin(fourth);
             recovery.Begin(); pendingFace=false;
             maskCheckPed=0; RefreshPortrait();
             StopInput();
@@ -276,6 +277,11 @@ namespace SlotFour
                     !Call<bool>(IS_SCREEN_FADED_IN)?"fade":Call<bool>(IS_PLAYER_SWITCH_IN_PROGRESS)?"native switch":
                     Call<bool>(GET_MISSION_FLAG)?"mission":Call<bool>(IS_CUTSCENE_ACTIVE)?"cutscene":null;
                 log.Change("phase",gate??"gameplay");
+                if (arrestFade.Armed)
+                {
+                    CheckArrestFade(gate,p,model,key==Keys.K);
+                    if (gate=="fade" && key==Keys.K && !arrestFade.Armed) key=Keys.None;
+                }
                 if (gate!=null)
                 {
                     if (key==Keys.K || key==Keys.L || key==Keys.J) log.Write("rejected "+gate);

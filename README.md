@@ -1,10 +1,10 @@
-# SlotFour · 0.7.0 Preview
+# SlotFour · 0.7.1 Preview
 
 Experimenteller vierter Charakter im Story-Modus von GTA V Legacy 1.0.3889.0 für Windows x64. Der Code erstellt einen separaten männlichen Freemode-Ped und übergibt die Steuerung mit CHANGE_PLAYER_PED. Beim Rückwechsel sucht er die ursprüngliche Figur über Handle und Modell. Der interne Story-Index bleibt der von GTA. Die Engine kann die ursprüngliche Figur entfernen oder weiter auf deren Daten zugreifen.
 
 **Die Preview ist noch nicht im Spiel getestet.** Nur mit gesicherten Testspielständen offline ausprobieren. Vorab Autospeichern abschalten. Während SlotFour aktiv ist in der Nähe bleiben, keine Mission starten, den Spielstand nicht laden oder in GTA speichern. Keine Skripte neu laden. Falls die Story-Figur fehlt oder der Wechsel hängen bleibt, ohne Speichern beenden und den Testspielstand ohne die Mod laden.
 
-## Update von 0.3.x bis 0.6.0
+## Update von 0.3.x bis 0.7.0
 
 Spiel schließen und nur `scripts/SlotFour.dll` ersetzen. INI und Profilordner behalten. Die bestehenden Profile bleiben lesbar. Neue Gesichtsmerkmale starten bei alten Profilen mit dem neutralen Wert 0. Die optionale Handy-Anbindung benötigt eine kompatible iFruitAddon2.dll im scripts-Ordner, beispielsweise aus der verwendeten Jailbreak-Installation. Keine zweite Kopie installieren.
 
@@ -57,6 +57,12 @@ Nach einem Wechsel geht die zurückgelassene Figur im Umkreis von etwa 45 Metern
 ## Masken
 
 **Strg+M** oder bei geöffnetem Rad **X** setzt die Maskenkomponente auf den leeren Freemode-Wert zurück. Nur die vierte Figur ist betroffen. SlotFour schreibt keine Inventardaten. GTA5Looting führt ausgerüstete Masken weiterhin in der Sammlung. Es gibt keine zusätzliche Rückbuchung beim Abnehmen. SlotFour ignoriert Masken aus älteren XML-Outfits und speichert sie künftig nicht als Grundkleidung. Standardmäßig wird nach erkanntem Respawn eine sichtbare Maske einmal nach einer Sekunde abgenommen. Diese Option lässt sich über die Einstellungen deaktivieren. Andere Mods können sie anschließend wieder anlegen. Das Protokoll erfasst Modell- und Texturindex sowie die Rückmeldung nach dem Abnehmen.
+
+## Festnahme und schwarzer Bildschirm
+
+Bei einer Festnahme im vierten Slot prüft die Mod bereits während der Schwarzblende, ob ein neuer, lebender Freemode-Ped zu Fuß ohne Fahndung bereitsteht. Sind die Kollisionen geladen, keine Mission, Zwischensequenz oder Ladephase aktiv und bleibt das Bild 15 Sekunden Spielzeit vollständig schwarz, fordert SlotFour bei aktiver Spielersteuerung einmal das Einblenden an. Bei gesperrter Steuerung lässt sich dieser Versuch unter denselben übrigen Bedingungen mit **Strg+K** anfordern. Die Eingabe wechselt bei schwarzem Bild keine Figur. Die Mod erzwingt keine Spielersteuerung.
+
+Im Log zeigt `arrest fade` die geprüften Bedingungen an. Auf `arrest fade request` sollte `phase gameplay` folgen. Bleibt das Bild schwarz, ohne Speichern beenden. Bei sichtbarem Bild und normaler Steuerung mit Strg+K zur Story-Figur zurückkehren.
 
 ## Tod und Rückkehr
 
