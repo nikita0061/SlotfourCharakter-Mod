@@ -45,7 +45,7 @@ namespace SlotFour
         }
     }
 
-    internal enum Selection { None, Return, Edit }
+    internal enum Selection { None, Return, Edit, Unmask }
 
     // Independent of the native story selector, which may be absent on a custom ped.
     internal sealed class CustomWheel
@@ -62,7 +62,7 @@ namespace SlotFour
             }
             Held=true;
             if (Math.Max(Math.Abs(x),Math.Abs(y))>=0.45f)
-                Choice=Math.Abs(x)>=Math.Abs(y) ? Selection.None :
+                Choice=Math.Abs(x)>=Math.Abs(y) ? (x<0 ? Selection.Unmask : Selection.None) :
                     y>0 ? Selection.Return : Selection.Edit;
             return Selection.None;
         }

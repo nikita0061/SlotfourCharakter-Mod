@@ -38,7 +38,7 @@ jobs:
       - run: dotnet run --project tests -c Release
   publish-preview:
     needs: [build, windows-paths]
-    if: github.event_name == 'push' && github.ref == 'refs/tags/v0.4.0-preview'
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v0.5.0-preview'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -52,15 +52,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         working-directory: package
         run: |
-          zip -qr SlotFour-0.4.0-preview.zip scripts README.md
-          unzip -t SlotFour-0.4.0-preview.zip
-          gh release create "$GITHUB_REF_NAME" SlotFour-0.4.0-preview.zip \
+          zip -qr SlotFour-0.5.0-preview.zip scripts README.md
+          unzip -t SlotFour-0.5.0-preview.zip
+          gh release create "$GITHUB_REF_NAME" SlotFour-0.5.0-preview.zip \
             --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-            --title "SlotFour 0.4.0 Preview · Legacy 1.0.3889.0" \
-            --notes 'Eigenes Controller-Menü bei SlotFour, Gesichtseditor mit Nahansicht, Rückkehr nach Respawn und fortlaufendes Sitzungslog. Die Wiederherstellung benötigt eine noch vorhandene Story-Figur. Kein Ingame-Test dieser Version.
+            --title "SlotFour 0.5.0 Preview · Legacy 1.0.3889.0" \
+            --notes 'Eigenes Kreis-Menü mit Porträts, experimentelle Namensanzeige im Pausenmenü, Spaziergänge inaktiver Figuren und Rettungsversuch für die ursprüngliche Story-Figur. Maske mit Strg+M oder im Rad links abnehmen.
 
-          Bei beendetem Spiel nur scripts/SlotFour.dll ersetzen. INI und Progress behalten. Im freien Spiel das Charakterrad halten, rechten Stick nach unten für Rückkehr oder nach oben für den Editor bewegen und die Taste loslassen. Strg+K bleibt als Rückweg verfügbar.
+          Nur scripts/SlotFour.dll austauschen. INI und Progress behalten. Optionalen Anzeigenamen in der INI setzen.
 
-          Legacy 1.0.3889.0, SHVDN Nightly.219. Nur offline mit gesichertem Testspielstand und deaktiviertem Autospeichern.
+          Legacy 1.0.3889.0, SHVDN Nightly.219. Noch kein Ingame-Test dieser Version. Nur offline mit gesichertem Testspielstand und deaktiviertem Autospeichern.
 
-          [Installation und Testablauf](https://github.com/nikita0061/SlotfourCharakter-Mod/blob/v0.4.0-preview/README.md)'
+          [Installation und Testablauf](https://github.com/nikita0061/SlotfourCharakter-Mod/blob/v0.5.0-preview/README.md)'

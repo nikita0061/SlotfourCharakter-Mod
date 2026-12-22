@@ -9,7 +9,7 @@ using static GTA.Native.Hash;
 
 namespace SlotFour
 {
-    public sealed class SlotFourScript : Script
+    public sealed partial class SlotFourScript : Script
     {
         const int Freemode = 0x705E61F2;
         readonly string[] labels = {"Vater","Mutter","Gesichtsmix","Hauttonmix","Frisur","Nasenbreite","Augen","Kiefer","Kinn","Hals"};
@@ -43,11 +43,15 @@ namespace SlotFour
                     "StorySaveStatus.xml"),LootingStatus.Session(),store);
             directory=Settings.GetValue("Save","Directory","");
             useWheel=Settings.GetValue("Input","Wheel",true);
+            displayName=Settings.GetValue("Display","Name","Slot Four").Replace("~","").Trim();
+            if (displayName.Length==0) displayName="Slot Four";
+            if (displayName.Length>16) displayName=displayName.Substring(0,16);
+            pauseCard=Settings.GetValue("Display","PauseCard",true);
             var v=System.Diagnostics.FileVersionInfo.GetVersionInfo(Application.ExecutablePath);
             compatible=v.FileMajorPart==1 && v.FileMinorPart==0 && v.FileBuildPart==3889 && v.FilePrivatePart==0;
             log.Write($"game={v.FileVersion} supported={compatible} provider={(looting==null?"manual":"looting")} wheel={useWheel}");
             KeyDown+=(s,k)=> {
-                bool hotkey=k.Control && (k.KeyCode==Keys.J || k.KeyCode==Keys.K || k.KeyCode==Keys.L);
+                bool hotkey=k.Control && (k.KeyCode==Keys.J || k.KeyCode==Keys.K || k.KeyCode==Keys.L || k.KeyCode==Keys.M);
                 bool navigation=(edit || choices!=null) && (k.KeyCode==Keys.Enter || k.KeyCode==Keys.Back ||
                     k.KeyCode==Keys.Up || k.KeyCode==Keys.Down || k.KeyCode==Keys.Left || k.KeyCode==Keys.Right);
                 if (hotkey || navigation) { input=k.KeyCode; shift=k.Shift; }
@@ -55,6 +59,7 @@ namespace SlotFour
             Tick+=Frame;
             Aborted+=(s,e)=> {
                 log.Write("script abort");
+                DropParked(true); ReleasePhotos(); EndAid();
                 CloseEditor();
                 if (fourth!=0 && Ready(fourth) && Alive(original,originalModel))
                     Return(false);
@@ -127,7 +132,11 @@ namespace SlotFour
             nextPoll=unchecked(Game.GameTime+500);
             blocked=true;
             var live=looting.Poll();
-            if (fourth==0) current=live;
+            if (fourth==0)
+            {
+                if (parked!=0 && live!=null && !WorldRules.SameVisit(parkedRevision,live)) DropParked(true);
+                current=live;
+            }
             // Keep the live ped tied to its original activation, even across a
             // reload of the exact same save. Return must always remain possible.
             blocked=live==null || current==null || current.Activation!=live.Activation || current.Key!=live.Key;
@@ -174,12 +183,7 @@ namespace SlotFour
             }
             var result=custom.Update(held,x,y);
             log.Change("custom wheel",held?"held "+custom.Choice:"release "+result);
-            if (held)
-            {
-                Label(.81f,.65f,recovery.Pending?"Respawn":"Gesicht bearbeiten",custom.Choice==Selection.Edit);
-                Label(.81f,.71f,"<   Abbrechen   >",custom.Choice==Selection.None);
-                Label(.81f,.77f,"Zur Story-Figur",custom.Choice==Selection.Return);
-            }
+            if (held) DrawRadial();
             return result;
         }
 
@@ -224,6 +228,7 @@ namespace SlotFour
         {
             log.Write("detach "+reason+" story="+original+" fourth="+fourth);
             StopInput(); recovery.Reset(); pendingFace=false;
+            EndAid(); ReleasePhotos(); lastMask=-1; maskCheckPed=0;
             fourth=original=0; avatar=null;
         }
 
@@ -232,6 +237,7 @@ namespace SlotFour
             if (!recovery.Pending)
                 log.Write("recovery start "+reason+" story="+original+" fourth="+fourth);
             recovery.Begin(); pendingFace=false;
+            maskCheckPed=0; RefreshPortrait();
             StopInput();
         }
 
@@ -240,7 +246,7 @@ namespace SlotFour
             Keys key=input; input=Keys.None;
             try
             {
-                if (key==Keys.J || key==Keys.K || key==Keys.L)
+                if (key==Keys.J || key==Keys.K || key==Keys.L || key==Keys.M)
                     log.Write("input Ctrl+"+key);
                 if (!compatible) { if (key==Keys.J) Tell("Nur Legacy 1.0.3889.0"); return; }
                 if (unchecked(Game.GameTime-nextHeartbeat)>=0)
@@ -255,6 +261,7 @@ namespace SlotFour
                 if (network || (paused && Call<bool>(IS_SCREEN_FADED_OUT)) || (loading && fourth==0))
                 {
                     log.Change("phase",network?"network":"save load");
+                    DropParked(!network);
                     if (fourth!=0) Forget("load boundary");
                     looting?.Reset(); nextPoll=Game.GameTime;
                     current=null; avatar=null; StopInput(); return;
@@ -262,17 +269,29 @@ namespace SlotFour
                 int p=PlayerPed();
                 bool exists=p!=0 && Call<bool>(DOES_ENTITY_EXIST,p);
                 int model=exists ? Call<int>(GET_ENTITY_MODEL,p) : 0;
+                bool busted=fourth!=0 && exists && Call<bool>(IS_PLAYER_BEING_ARRESTED,Game.Player.Handle,false);
+                log.Change("arrest",busted?"busted":"clear");
                 bool dead=exists && Call<bool>(IS_ENTITY_DEAD,p,false);
                 log.Change("player",$"handle={p} model={model:X8} alive={exists && !dead} story={original} fourth={fourth}");
-                if (fourth!=0 && (!exists || dead || p!=fourth || model!=Freemode || loading))
+                if (fourth!=0 && (!exists || dead || busted || p!=fourth || model!=Freemode || loading))
                 {
-                    if (!recovery.Pending) Recover(dead?"death":loading?"loading":"actor changed");
+                    if (!recovery.Pending) Recover(dead?"death":busted?"arrest":loading?"loading":"actor changed");
                     if (!exists || dead || loading || !Story(model)) recovery.StorySettled(false,0);
                 }
-                if (menu) paused=true;
+                if (fourth!=0 && (Tap(199) || Tap(200))) log.Write("pause input");
+                if (menu)
+                {
+                    if (!paused) log.Write($"pause open card={pauseCard} player={p} fourth={fourth}");
+                    paused=true;
+                    if (pauseCard && p==fourth && model==Freemode && !dead && !loading)
+                    {
+                        try { DrawPauseCard(); }
+                        catch (Exception ex) { pauseCard=false; log.Write("pause card disabled "+ex); }
+                    }
+                }
                 if (useWheel && !menu && !loading && !edit)
                     log.Change("input wheel",Call<bool>(IS_DISABLED_CONTROL_PRESSED,0,19) || Call<bool>(IS_CONTROL_PRESSED,0,19)?"pressed":"released");
-                string gate=menu?"pause":loading?"loading":!exists?"no player":dead?"dead":
+                string gate=menu?"pause":loading?"loading":!exists?"no player":dead?"dead":busted?"arrest":
                     !Call<bool>(IS_SCREEN_FADED_IN)?"fade":Call<bool>(IS_PLAYER_SWITCH_IN_PROGRESS)?"native switch":
                     Call<bool>(GET_MISSION_FLAG)?"mission":Call<bool>(IS_CUTSCENE_ACTIVE)?"cutscene":null;
                 log.Change("phase",gate??"gameplay");
@@ -307,19 +326,27 @@ namespace SlotFour
                     return;
                 }
 
+                if (parked!=0 && (!Alive(parked,Freemode) || parked==p || (Position(p)-Position(parked)).Length()>175f))
+                    DropParked(true);
                 bool change=false;
                 if (fourth!=0)
                 {
+                    UpdateAid();
+                    TrackMask(p);
+                    if (useWheel || pauseCard) UpdatePhotos(p);
                     bool anchor=Alive(original,originalModel);
                     log.Change("anchor","handle="+original+" alive="+anchor);
-                    if (!anchor) Tell("Story-Figur fehlt. Ohne Speichern Teststand laden.",150);
+                    if (!anchor && aid.Active && !aid.Exhausted) Tell("Rettung der Story-Figur laeuft",150);
+                    else if (!anchor) Tell("Story-Figur fehlt. Ohne Speichern Teststand laden.",150);
                     for(int i=166;i<=169;i++) Call(DISABLE_CONTROL_ACTION,0,i,true);
                     if (useWheel && !edit)
                     {
                         var selection=FallbackWheel();
                         if (selection==Selection.Return) change=true;
                         if (selection==Selection.Edit) key=Keys.L;
+                        if (selection==Selection.Unmask) key=Keys.M;
                     }
+                    if (key==Keys.M) { RemoveMask(p,true); return; }
                     if (pendingFace && Call<bool>(HAS_PED_HEAD_BLEND_FINISHED,p)) Details();
                     else if (pendingFace && unchecked(Game.GameTime-blendStarted)>5000)
                         log.Change("blend","waiting more than 5 seconds");
@@ -400,6 +427,7 @@ namespace SlotFour
             if (looting!=null && !store.Exists(current))
                 store.Write(current,new Avatar(),true);
             avatar=store.Read(current);
+            WorldRules.RemoveSavedMask(avatar);
             log.Write("profile read "+current.Slot+" face="+string.Join(",",avatar.Face)+" health="+avatar.Health+" armor="+avatar.Armor);
             log.Write("model request freemode");
             var model=new Model(Freemode);
@@ -411,19 +439,26 @@ namespace SlotFour
                 int m=Call<int>(GET_ENTITY_MODEL,p);
                 if (!Story(m)) { log.Write("entry cancelled, model changed"); return; }
                 Vector3 pos=Call<Vector3>(GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS,p,1.4f,0f,0f);
-                int created=Call<int>(CREATE_PED,4,Freemode,pos.X,pos.Y,pos.Z,Call<float>(GET_ENTITY_HEADING,p),false,true);
+                int created=Rejoin(p);
+                bool resumed=created!=0;
+                if (!resumed) created=Call<int>(CREATE_PED,4,Freemode,pos.X,pos.Y,pos.Z,Call<float>(GET_ENTITY_HEADING,p),false,true);
                 log.Write($"create story={p} model={m:X8} created={created}");
                 if (!Alive(created,Freemode)) { Tell("Erstellung fehlgeschlagen"); return; }
                 original=p; originalModel=m; fourth=created;
                 try
                 {
                     Call(SET_PED_DEFAULT_COMPONENT_VARIATION,created);
+                    Call(SET_PED_COMPONENT_VARIATION,created,1,0,0,0);
                     Blend();
                     Call(CHANGE_PLAYER_PED,Game.Player.Handle,created,true,false);
                     log.Write("CHANGE_PLAYER_PED enter result="+PlayerPed());
                     if (PlayerPed()!=created) { Tell("Wechsel abgelehnt"); return; }
-                    Call(SET_ENTITY_HEALTH,created,Math.Min(avatar.Health,Call<int>(GET_ENTITY_MAX_HEALTH,created)),0,0);
-                    Call(SET_PED_ARMOUR,created,Math.Min(100,avatar.Armor));
+                    if (!resumed)
+                    {
+                        Call(SET_ENTITY_HEALTH,created,Math.Min(avatar.Health,Call<int>(GET_ENTITY_MAX_HEALTH,created)),0,0);
+                        Call(SET_PED_ARMOUR,created,Math.Min(100,avatar.Armor));
+                    }
+                    if (Alive(original,originalModel)) Wander(original);
                     Tell("Strg+L: Gesicht   Strg+K: zurueck");
                 }
                 finally { if (PlayerPed()!=created) Cleanup(); }
@@ -447,6 +482,7 @@ namespace SlotFour
         void Return(bool save)
         {
             log.Write($"return start save={save} recovery={recovery.Pending} target={original} from={PlayerPed()}");
+            if (aid.Active && !aid.Exhausted && !Alive(original,originalModel)) { Tell("Rettung laeuft. Bitte erneut versuchen."); return; }
             if (!recovery.CanReturn(PlayerPed(),original,Alive(original,originalModel))) { Tell("Story-Figur fehlt. Testspielstand neu laden."); return; }
             if (save && pendingFace) Tell("Gesicht nicht fertig. Ohne Speichern zurueck.");
             if (save && !pendingFace)
@@ -459,9 +495,20 @@ namespace SlotFour
                 }
                 catch (Exception ex) { Error(ex); } // A disk error must not trap the player.
             }
+            if (Call<bool>(IS_PED_ON_FOOT,original)) Call(CLEAR_PED_TASKS,original);
             Call(CHANGE_PLAYER_PED,Game.Player.Handle,original,true,false);
             log.Write("CHANGE_PLAYER_PED return result="+PlayerPed());
-            if (PlayerPed()==original) { Cleanup(); Tell("Story-Figur aktiv."); }
+            if (PlayerPed()==original)
+            {
+                if (save && !blocked && !recovery.Pending && Alive(fourth,Freemode))
+                {
+                    parked=fourth; parkedRevision=current;
+                    Forget("park custom actor");
+                    Wander(parked);
+                }
+                else Cleanup();
+                Tell("Story-Figur aktiv.");
+            }
             else Tell("Rueckkehr fehlgeschlagen. Testspielstand laden.");
         }
 
@@ -482,6 +529,7 @@ namespace SlotFour
                 avatar.Props[i*2]=Call<int>(GET_PED_PROP_INDEX,fourth,i,0);
                 avatar.Props[i*2+1]=avatar.Props[i*2]<0?-1:Call<int>(GET_PED_PROP_TEXTURE_INDEX,fourth,i);
             }
+            WorldRules.RemoveSavedMask(avatar);
             log.Write($"XML save slot={current.Slot} health={avatar.Health} armor={avatar.Armor} face="+string.Join(",",avatar.Face)+" clothes="+string.Join(",",avatar.Clothes)+" props="+string.Join(",",avatar.Props));
             store.Write(current,avatar,false);
             Tell("XML gespeichert: "+current.Slot);
@@ -500,7 +548,8 @@ namespace SlotFour
             log.Write("apply details hair="+avatar.Face[4]);
             pendingFace=false;
             for (int i=0;i<5;i++) Call(SET_PED_MICRO_MORPH,fourth,morph[i],avatar.Face[5+i]*.1f);
-            for (int i=1;i<12;i++)
+            RefreshPortrait();
+            for (int i=2;i<12;i++)
             {
                 int d=i==2?avatar.Face[4]:avatar.Clothes[i*2], t=i==2?0:avatar.Clothes[i*2+1];
                 if (d>=0 && t>=0 && Call<bool>(IS_PED_COMPONENT_VARIATION_VALID,fourth,i,d,t))

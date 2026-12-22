@@ -197,6 +197,35 @@ try
     Check(!trace.Failed && File.ReadAllText(logFile).Contains("return"));
     new SessionLog(logFile).Write("START");
     Check(File.ReadAllLines(logFile).Length==6 && File.ReadAllText(logFile).Contains("phase death"));
+    custom.Update(true,-1,.1f);
+    Check(custom.Update(false,0,0)==Selection.Unmask);
+    custom.Update(true,-1,0);
+    custom.Update(true,1,0);
+    Check(custom.Update(false,0,0)==Selection.None);
+
+    var outfit=new Avatar();
+    outfit.Clothes[2]=17; outfit.Clothes[3]=3;
+    outfit.Clothes[4]=21; outfit.Clothes[22]=99; outfit.Props[0]=10;
+    WorldRules.RemoveSavedMask(outfit);
+    Check(outfit.Clothes[2]==0 && outfit.Clothes[3]==0);
+    Check(outfit.Clothes[4]==21 && outfit.Clothes[22]==99 && outfit.Props[0]==10);
+
+    var timer=new AidTimer();
+    Check(!timer.Active && !timer.Due(50000));
+    timer.Start(4000);
+    Check(timer.Active && !timer.Due(23999) && timer.Due(24000));
+    Check(!timer.Due(24001) && timer.Due(29000) && timer.Due(34000));
+    Check(!timer.Due(70000) && timer.Exhausted);
+    timer.Reset();
+    Check(!timer.Exhausted && !timer.Active);
+    timer.Start(int.MaxValue-3000);
+    Check(timer.Due(unchecked(int.MaxValue+17000)));
+    Check(WorldRules.SameVisit(first,first) && !WorldRules.SameVisit(first,null));
+    Check(!WorldRules.SameVisit(first,new Revision(first.Profile,first.Slot,first.Digest,first.Ticks,"different",null)));
+    Check(!WorldRules.SameVisit(first,copy));
+    Check(WorldRules.Reuse(true,true,true,15) && WorldRules.Reuse(true,true,true,175));
+    Check(!WorldRules.Reuse(true,true,true,176) && !WorldRules.Reuse(true,true,true,float.NaN));
+    Check(!WorldRules.Reuse(false,true,true,5) && !WorldRules.Reuse(true,false,true,5) && !WorldRules.Reuse(true,true,false,5));
     Console.WriteLine(checks+" checks passed");
 }
 finally { Directory.Delete(root,true); }
